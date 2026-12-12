@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nonlinearity — anything that learns from its own best stops being linear</title>
 <meta name="description" content="Nonlinearity is an independent AI research lab. Trying more climbs a straight line; keep what works, learn from it and try again, and the line bends upward. We work on training, search and verification, and on the loop that joins them.">
-<meta name="theme-color" content="#f7f7f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1013" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="themeColor" content="#f7f7f4">
+<link rel="canonical" href="https://nonlinearity.net/">
 <meta property="og:title" content="Nonlinearity">
 <meta property="og:description" content="Anything that learns from its own best stops being linear.">
 <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@400&display=swap">
-<script>try{var _t=localStorage.getItem("nl-theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t)}catch(e){}</script>
+<script>try{var _t=localStorage.getItem("nl-theme"),_d=_t==="dark"||(_t!=="light"&&matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);var _m=document.getElementById("themeColor");if(_m)_m.content=_d?"#0e1013":"#f7f7f4";}catch(e){}</script>
 <style>
 /* Layout: a research journal with plates you can touch. Paper, ink, one blue that means "the loop, the part that is kept".
    Type scale: h1 80 / h2 44 / body 17 / label 12. Figures: names 22, labels 12, lines 1.5, emphasis 2.2. */
@@ -81,7 +81,7 @@ p{margin:0}
 .tabs button{all:unset;cursor:pointer;white-space:nowrap;font-family:var(--sans);font-size:.875rem;letter-spacing:0;color:var(--muted);padding:.35rem 0;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
-.tabs button:focus-visible{outline:1.5px solid var(--accent);outline-offset:3px}
+.tabs button:focus-visible{outline:1.5px solid var(--accent);outline-offset:3px;border-radius:3px}
 .theme{all:unset;cursor:pointer;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line-2)}
 .theme:hover{color:var(--ink);border-color:var(--ink)}
 .theme:focus-visible{outline:1.5px solid var(--accent);outline-offset:2px}
@@ -238,9 +238,9 @@ p{margin:0}
 .anim .climb{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 12s cubic-bezier(.45,0,.25,1) infinite}
 .anim .loopg{opacity:0;animation:pop 12s ease infinite}
 .anim .tag-end{opacity:0;animation:pop 12s ease infinite;animation-delay:5.3s}
-.anim .climb{animation-delay:-.9s}
+.anim .climb{animation-delay:-1.35s}
 .teaser.anim .base-reveal,.teaser.anim .base-t{animation:none}
-@keyframes draw{0%{stroke-dashoffset:1}8%{stroke-dashoffset:1}62%{stroke-dashoffset:0}90%{stroke-dashoffset:0;opacity:1}98%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:1;opacity:0}}
+@keyframes draw{0%{stroke-dashoffset:1;opacity:1}5%{stroke-dashoffset:1;opacity:1}60%{stroke-dashoffset:0;opacity:1}92%{stroke-dashoffset:0;opacity:1}98%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:1;opacity:0}}
 .anim .base-reveal{transform-box:fill-box;transform-origin:left center;animation:grow 12s cubic-bezier(.45,0,.25,1) infinite}
 .anim .base-t{animation:pop2 12s ease infinite}
 @keyframes grow{0%{transform:scaleX(0)}8%{transform:scaleX(0)}62%{transform:scaleX(1)}98%{transform:scaleX(1)}100%{transform:scaleX(0)}}
@@ -294,8 +294,14 @@ p{margin:0}
 .page-head h1{font-size:clamp(2.4rem,5vw,3.8rem);line-height:1;margin-top:1rem}
 .page-head .body{margin-top:1rem}
 .ineq{margin-top:2.6rem;display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem .05rem;font-family:var(--display);font-size:clamp(1.8rem,3.4vw,2.6rem)}
-.ineq .t{cursor:default;border-bottom:1.5px solid transparent;padding-inline:0;transition:color .2s,border-color .2s}
+.ineq .t{cursor:pointer;border-bottom:1.5px solid transparent;padding-inline:0;transition:color .2s,border-color .2s}
+.ineq .t:focus-visible{outline:1.5px solid var(--accent);outline-offset:3px;border-radius:3px}
 .ineq .t.on{color:var(--accent);border-bottom-color:var(--accent)}
+.rmap [data-term]{transition:opacity .2s}
+.rmap.has-on [data-term]:not(.on){opacity:.35}
+.rmap [data-term].on .name,.rmap [data-term].on .lab{fill:var(--accent)}
+.rmap [data-term].on .dot-i{fill:var(--accent)}
+.rmap [data-term].on .rule,.rmap [data-term].on .ink{stroke:var(--accent)}
 .ineq .op{color:var(--ink);padding-inline:.2em}
 .ineq i{font-style:italic}
 .cols{margin-top:2.4rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -329,6 +335,8 @@ p{margin:0}
 main{min-height:calc(100svh - 65px - 8rem)}
 footer{margin-top:4rem;padding-bottom:1.6rem;font-size:.85rem;color:var(--muted)}
 footer .wrap{border-top:1px solid var(--line);padding-top:1.6rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+footer a{text-decoration:none;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+footer a:hover{color:var(--ink);border-bottom-color:var(--accent)}
 
 @media(max-width:900px){
   .intro{grid-template-columns:minmax(0,1fr);gap:1.8rem}.formula{margin-left:0;padding:.2rem 0 .2rem 1.2rem}
@@ -623,12 +631,12 @@ footer .wrap{border-top:1px solid var(--line);padding-top:1.6rem;display:flex;ju
 <div class="who-head"><p class="label">About</p><h2>We build loops that <em>keep their best</em>.</h2></div>
 <div class="who-body"><p class="body">Nonlinearity is an independent AI research lab working on systems that close the loop on their own: search, keep what works, learn from it and search again. We work across training, search and verification, and on where the three meet.</p>
 <p class="body">We think general intelligence is already here. What it still lacks is the loop that makes it compound, and that loop is starting to close: AI now does a growing share of AI research itself. We want it to turn as fast as it can.</p>
-<p class="body">Founded by <a href="https://masterzhou1.github.io/">Yufa Zhou</a>, a CS PhD student at Duke with papers at ICLR, NeurIPS and ICML.</p>
+<p class="body">Founded by <a href="https://masterzhou1.github.io/" target="_blank" rel="noopener noreferrer">Yufa Zhou</a>, a CS PhD student at Duke with papers at ICLR, NeurIPS and ICML.</p>
 <div class="more"><button class="btn primary" type="button" data-go="research">See the research map →</button><button class="btn" type="button" data-go="writing">See the writing</button></div></div>
 <dl class="facts">
-<div><dt>contact</dt><dd><span id="mail">hi@nonlinearity.net</span><button class="copy" type="button" id="copyMail">copy</button></dd></div>
-<div><dt>scholar</dt><dd><a href="https://scholar.google.com/citations?user=UeChpkIAAAAJ&amp;hl=en">Google Scholar</a></dd></div>
-<div><dt>elsewhere</dt><dd><a href="https://twitter.com/yufa_zhou">X</a><a href="https://github.com/MasterZhou1">GitHub</a><a href="https://www.linkedin.com/in/yufazhou">LinkedIn</a></dd></div>
+<div><dt>contact</dt><dd><a id="mail" href="mailto:hi@nonlinearity.net">hi@nonlinearity.net</a><button class="copy" type="button" id="copyMail">copy</button></dd></div>
+<div><dt>scholar</dt><dd><a href="https://scholar.google.com/citations?user=UeChpkIAAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Google Scholar</a></dd></div>
+<div><dt>elsewhere</dt><dd><a href="https://twitter.com/yufa_zhou" target="_blank" rel="noopener noreferrer">X</a><a href="https://github.com/MasterZhou1" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/yufazhou" target="_blank" rel="noopener noreferrer">LinkedIn</a></dd></div>
 </dl>
 </div>
 </section>
@@ -638,9 +646,9 @@ footer .wrap{border-top:1px solid var(--line);padding-top:1.6rem;display:flex;ju
 <h1>Each part of the loop is <em>a research area</em>.</h1>
 <p class="body">Make right answers more likely, afford more attempts, make checks harder to fool and close the loop.</p></div>
 <p class="rot rot-r">a rule of thumb</p><div class="ineq" role="group" aria-label="log one over p is at most about the minimum of log N and log one over epsilon, and the loop feeds back">
-<span class="t" data-term="training">log 1/<i>p</i></span><span class="op">≲</span><span class="op">min(</span><span class="t" data-term="inference">log <i>N</i></span><span class="op">,</span><span class="t" data-term="verification">log 1/<i>ε</i></span><span class="op">)</span><span class="t" data-term="loop" style="margin-left:.6rem">↺</span>
+<span class="t" tabindex="0" role="button" data-term="training">log 1/<i>p</i></span><span class="op">≲</span><span class="op">min(</span><span class="t" tabindex="0" role="button" data-term="inference">log <i>N</i></span><span class="op">,</span><span class="t" tabindex="0" role="button" data-term="verification">log 1/<i>ε</i></span><span class="op">)</span><span class="t" tabindex="0" role="button" data-term="loop" style="margin-left:.6rem">↺</span>
 </div>
-<figure class="plate rmap"><svg viewBox="150 74 680 340" role="img" aria-label="The research areas placed on the loop. Train, which raises p: pre-training and data, post-training, science of scaling. Search, which raises N: test-time search, agents, world models, systems. Verify, which lowers ε: benchmarks, environments, interpretability. Inside the loop: autoresearch and self-improvement."><path class="ink" d="M360.0,230.0 A110,110 0 1 1 363.3,256.6" marker-end="url(#mI)"/><circle class="dot-i" cx="360.0" cy="230.0" r="5"/><circle class="dot-i" cx="525.0" cy="134.7" r="5"/><circle class="dot-i" cx="525.0" cy="325.3" r="4.5"/><line class="rule" x1="533" y1="129" x2="598" y2="108"/><line class="rule" x1="533" y1="323" x2="598" y2="304"/><line class="rule" x1="352" y1="230" x2="342" y2="230"/><text class="name" x="330" y="196" text-anchor="end">train</text><text class="lab" x="330" y="218" text-anchor="end">raises p</text><text class="lab ink-t" x="330" y="246" text-anchor="end">pre-training &amp; data</text><text class="lab ink-t" x="330" y="268" text-anchor="end">post-training</text><text class="lab ink-t" x="330" y="290" text-anchor="end">science of scaling</text><text class="name" x="610" y="104" text-anchor="start">search</text><text class="lab" x="610" y="126" text-anchor="start">raises N</text><text class="lab ink-t" x="610" y="154" text-anchor="start">test-time search</text><text class="lab ink-t" x="610" y="176" text-anchor="start">agents</text><text class="lab ink-t" x="610" y="198" text-anchor="start">world models</text><text class="lab ink-t" x="610" y="220" text-anchor="start">systems</text><text class="name" x="610" y="300" text-anchor="start">verify</text><text class="lab" x="610" y="322" text-anchor="start">lowers ε</text><text class="lab ink-t" x="610" y="350" text-anchor="start">benchmarks</text><text class="lab ink-t" x="610" y="372" text-anchor="start">environments</text><text class="lab ink-t" x="610" y="394" text-anchor="start">interpretability</text><text class="name" x="470" y="218" text-anchor="middle">the loop</text><text class="lab ink-t" x="470" y="244" text-anchor="middle">autoresearch</text><text class="lab ink-t" x="470" y="266" text-anchor="middle">self-improvement</text></svg></figure>
+<figure class="plate rmap"><svg viewBox="150 74 680 340" role="img" aria-label="The research areas placed on the loop. Train, which raises p: pre-training and data, post-training, science of scaling. Search, which raises N: test-time search, agents, world models, systems. Verify, which lowers ε: benchmarks, environments, interpretability. Inside the loop: autoresearch and self-improvement."><g data-term="loop"><path class="ink" d="M360.0,230.0 A110,110 0 1 1 363.3,256.6" marker-end="url(#mI)"/><text class="name" x="470" y="218" text-anchor="middle">the loop</text><text class="lab ink-t" x="470" y="244" text-anchor="middle">autoresearch</text><text class="lab ink-t" x="470" y="266" text-anchor="middle">self-improvement</text></g><g data-term="training"><circle class="dot-i" cx="360.0" cy="230.0" r="5"/><line class="rule" x1="352" y1="230" x2="342" y2="230"/><text class="name" x="330" y="196" text-anchor="end">train</text><text class="lab" x="330" y="218" text-anchor="end">raises p</text><text class="lab ink-t" x="330" y="246" text-anchor="end">pre-training &amp; data</text><text class="lab ink-t" x="330" y="268" text-anchor="end">post-training</text><text class="lab ink-t" x="330" y="290" text-anchor="end">science of scaling</text></g><g data-term="inference"><circle class="dot-i" cx="525.0" cy="134.7" r="5"/><line class="rule" x1="533" y1="129" x2="598" y2="108"/><text class="name" x="610" y="104" text-anchor="start">search</text><text class="lab" x="610" y="126" text-anchor="start">raises N</text><text class="lab ink-t" x="610" y="154" text-anchor="start">test-time search</text><text class="lab ink-t" x="610" y="176" text-anchor="start">agents</text><text class="lab ink-t" x="610" y="198" text-anchor="start">world models</text><text class="lab ink-t" x="610" y="220" text-anchor="start">systems</text></g><g data-term="verification"><circle class="dot-i" cx="525.0" cy="325.3" r="4.5"/><line class="rule" x1="533" y1="323" x2="598" y2="304"/><text class="name" x="610" y="300" text-anchor="start">verify</text><text class="lab" x="610" y="322" text-anchor="start">lowers ε</text><text class="lab ink-t" x="610" y="350" text-anchor="start">benchmarks</text><text class="lab ink-t" x="610" y="372" text-anchor="start">environments</text><text class="lab ink-t" x="610" y="394" text-anchor="start">interpretability</text></g></svg></figure>
 <div class="cols" id="cols">
 <div class="col" data-term="training"><div class="col-head"><span class="col-sym">log 1/<i>p</i></span><span class="col-name">Training</span><span class="col-role">how likely an attempt is to be right</span></div>
 <ul><li><span class="a-name">Pre-training &amp; data</span><span class="a-sum">What the learned distribution holds, and what it can compose.</span></li><li><span class="a-name">Post-training</span><span class="a-sum">Turn what passed into weights, so the next task needs fewer attempts.</span></li><li><span class="a-name">Science of scaling</span><span class="a-sum">Why a recipe this simple keeps producing new capability.</span></li></ul></div>
@@ -664,16 +672,18 @@ footer .wrap{border-top:1px solid var(--line);padding-top:1.6rem;display:flex;ju
 </section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 Nonlinearity</span><span>hi@nonlinearity.net</span></div></footer>
+<footer><div class="wrap"><span>© 2026 Nonlinearity</span><a href="mailto:hi@nonlinearity.net">hi@nonlinearity.net</a></div></footer>
 
 <script>
 (function(){
+  var apT=null;
   var ids=['idea','research','writing'];
   function show(id,push){
     var tgt=ids.indexOf(id)<0&&id!=='notes'&&id?document.getElementById(id):null;
     if(tgt){var pan=tgt.closest('.panel');show(pan?pan.id:'idea',push);tgt.scrollIntoView();return;}
     if(id==='notes')id='writing';
     if(ids.indexOf(id)<0)id='idea';
+    if(id!=='idea'){clearTimeout(apT);var _stw=document.querySelector('.steps');if(_stw)_stw.classList.remove('playing');}
     ids.forEach(function(k){var p=document.getElementById(k),t=document.getElementById('t-'+k);p.hidden=(k!==id);t.setAttribute('aria-selected',String(k===id));t.tabIndex=k===id?0:-1;});
     if(push&&location.hash!=='#'+id){try{history.pushState(null,'','#'+id);}catch(e){}}
     window.scrollTo({top:0,behavior:'auto'});
@@ -687,22 +697,34 @@ footer .wrap{border-top:1px solid var(--line);padding-top:1.6rem;display:flex;ju
   requestAnimationFrame(top0);window.addEventListener('load',function(){top0();setTimeout(top0,0);});
   window.addEventListener('hashchange',function(){show((location.hash||'').slice(1),false);});
 
-  var terms=document.querySelectorAll('.ineq .t'),cols=document.querySelectorAll('.col');
-  function light(k){terms.forEach(function(t){t.classList.toggle('on',t.getAttribute('data-term')===k);});cols.forEach(function(c){c.classList.toggle('on',c.getAttribute('data-term')===k);});}
-  terms.forEach(function(t){t.addEventListener('mouseenter',function(){light(t.getAttribute('data-term'));});});
+  var terms=document.querySelectorAll('.ineq .t'),cols=document.querySelectorAll('.col'),rmap=document.querySelector('.rmap'),rmapGs=rmap?rmap.querySelectorAll('[data-term]'):[],pinnedTerm=null;
+  function light(k){
+    var active=k!==undefined?k:pinnedTerm;
+    terms.forEach(function(t){var on=t.getAttribute('data-term')===active;t.classList.toggle('on',on);t.setAttribute('aria-pressed',String(pinnedTerm===t.getAttribute('data-term')));});
+    cols.forEach(function(c){c.classList.toggle('on',c.getAttribute('data-term')===active);});
+    if(rmap){rmap.classList.toggle('has-on',!!active);rmapGs.forEach(function(g){g.classList.toggle('on',g.getAttribute('data-term')===active);});}
+  }
+  terms.forEach(function(t){
+    var k=t.getAttribute('data-term');
+    t.addEventListener('mouseenter',function(){light(k);});
+    t.addEventListener('click',function(){pinnedTerm=(pinnedTerm===k?null:k);light(pinnedTerm);});
+    t.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pinnedTerm=(pinnedTerm===k?null:k);light(pinnedTerm);}});
+  });
   cols.forEach(function(c){c.addEventListener('mouseenter',function(){light(c.getAttribute('data-term'));});});
-  document.getElementById('cols').addEventListener('mouseleave',function(){light(null);});
-  document.querySelector('.ineq').addEventListener('mouseleave',function(){light(null);});
+  rmapGs.forEach(function(g){g.style.cursor='pointer';g.addEventListener('mouseenter',function(){light(g.getAttribute('data-term'));});g.addEventListener('click',function(){var k=g.getAttribute('data-term');pinnedTerm=(pinnedTerm===k?null:k);light(pinnedTerm);});});
+  document.getElementById('cols').addEventListener('mouseleave',function(){light(pinnedTerm);});
+  document.querySelector('.ineq').addEventListener('mouseleave',function(){light(pinnedTerm);});
+  if(rmap)rmap.addEventListener('mouseleave',function(){light(pinnedTerm);});
 
   var tlf=document.querySelector('.tl-fig');if(tlf){if('IntersectionObserver' in window){var tio=new IntersectionObserver(function(es){if(es[0].isIntersecting){tlf.classList.add('seen');tio.disconnect();}},{threshold:.35});tio.observe(tlf);}else tlf.classList.add('seen');}
   /* I: draw the discovery figure once it is seen */
   var dvf=document.querySelector('.dv-fig');
-  if(dvf){if('IntersectionObserver' in window){var dio=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){dvf.classList.add('seen');setTimeout(function(){dvf.classList.add('done');},2400);dio.disconnect();}});},{threshold:.35});dio.observe(dvf);}else dvf.classList.add('seen');}
+  if(dvf){if('IntersectionObserver' in window){var dio=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){dvf.classList.add('seen');clearTimeout(dvf._t);dvf._t=setTimeout(function(){dvf.classList.add('done');},2400);dio.disconnect();}});},{threshold:.35});dio.observe(dvf);}else dvf.classList.add('seen');}
 
 
   /* III stepper: plays through once when seen; a click picks a step */
   var sfig=document.querySelector('.scrolly'),steps=Array.prototype.slice.call(document.querySelectorAll('.steps p[data-step]')),stw=document.querySelector('.steps');
-  var moving=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),DUR={'1':5500,'2':6500,'3':6500},apT=null;
+  var moving=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),DUR={'1':5500,'2':6500,'3':6500};
   function go(k,play){clearTimeout(apT);sfig.setAttribute('data-step',k);stw.classList.remove('s0','playing');
     steps.forEach(function(p){var on=p.getAttribute('data-step')===k;p.classList.toggle('on',on);p.setAttribute('aria-pressed',String(on));});
     if(!play)return;void stw.offsetWidth;stw.style.setProperty('--dur',DUR[k]+'ms');stw.classList.add('playing');
@@ -715,27 +737,28 @@ footer .wrap{border-top:1px solid var(--line);padding-top:1.6rem;display:flex;ju
     if('IntersectionObserver' in window){var sio=new IntersectionObserver(function(es){if(es[0].isIntersecting){playSteps();sio.disconnect();}},{threshold:.35});sio.observe(sfig);}else go('3',false);}
   /* III: draw the loop once it is seen, then let the runner go round */
   if(sfig){var lp=sfig.querySelector('.lp-path');if(lp&&lp.getTotalLength)lp.style.setProperty('--L',lp.getTotalLength());
-    if('IntersectionObserver' in window){var lio=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){sfig.classList.add('seen');setTimeout(function(){sfig.classList.add('drawn');},950);lio.disconnect();}});},{threshold:.12});lio.observe(sfig);}else sfig.classList.add('seen','drawn');}
+    if('IntersectionObserver' in window){var lio=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){sfig.classList.add('seen');clearTimeout(sfig._t);sfig._t=setTimeout(function(){sfig.classList.add('drawn');},950);lio.disconnect();}});},{threshold:.12});lio.observe(sfig);}else sfig.classList.add('seen','drawn');}
 
   if('IntersectionObserver' in window){var pio=new IntersectionObserver(function(es){es.forEach(function(en){var g=en.target;if(g.pauseAnimations){(en.isIntersecting&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))?g.unpauseAnimations():g.pauseAnimations();}});});document.querySelectorAll('svg').forEach(function(g){if(g.querySelector('animateMotion'))pio.observe(g);});}
   /* replay: a button on each drawn figure, and once more when it comes back into view */
   function replay(fig){
     if(fig.getAttribute('data-replay')==='hero'){fig.classList.remove('anim');void fig.offsetWidth;fig.classList.add('anim');return;}
+    clearTimeout(fig._t);
     fig.classList.add('no-tr');fig.classList.remove('seen','done','drawn');void fig.offsetWidth;fig.classList.remove('no-tr');
     requestAnimationFrame(function(){requestAnimationFrame(function(){fig.classList.add('seen');
-      if(fig.classList.contains('dv-fig'))setTimeout(function(){fig.classList.add('done');},2400);
-      if(fig.classList.contains('scrolly')){setTimeout(function(){fig.classList.add('drawn');},950);playSteps();}});});
+      if(fig.classList.contains('dv-fig'))fig._t=setTimeout(function(){fig.classList.add('done');},2400);
+      if(fig.classList.contains('scrolly')){fig._t=setTimeout(function(){fig.classList.add('drawn');},950);playSteps();}});});
   }
   document.querySelectorAll('[data-replay]').forEach(function(fig){
     var b=fig.querySelector('.replay');if(b)b.addEventListener('click',function(e){e.stopPropagation();replay(fig);});
     if('IntersectionObserver' in window&&fig.getAttribute('data-replay')!=='hero'){var armed=false;
       new IntersectionObserver(function(es){var en=es[0];if(!en.isIntersecting){if(fig.classList.contains('seen'))armed=true;}else if(armed&&en.intersectionRatio>=.35){armed=false;replay(fig);}},{threshold:[0,.35]}).observe(fig);}
   });
-  var root=document.documentElement,tb=document.getElementById('themeBtn'),mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+  var root=document.documentElement,tb=document.getElementById('themeBtn'),tc=document.getElementById('themeColor'),mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
   function sysDark(){return !!(mq&&mq.matches);}
   function cur(){var t=root.getAttribute('data-theme');return t==='dark'||t==='light'?t:(sysDark()?'dark':'light');}
   try{var sv=localStorage.getItem('nl-theme');if(sv==='dark'||sv==='light')root.setAttribute('data-theme',sv);}catch(e){}
-  function label(){var c=cur();tb.setAttribute('aria-label',c==='dark'?'Switch to light theme':'Switch to dark theme');tb.title=tb.getAttribute('aria-label');}
+  function label(){var c=cur();tb.setAttribute('aria-label',c==='dark'?'Switch to light theme':'Switch to dark theme');tb.title=tb.getAttribute('aria-label');if(tc)tc.content=(c==='dark'?'#0e1013':'#f7f7f4');}
   label();tb.addEventListener('click',function(){var n=cur()==='dark'?'light':'dark';root.setAttribute('data-theme',n);try{localStorage.setItem('nl-theme',n);}catch(e){}label();});
   if(mq&&mq.addEventListener)mq.addEventListener('change',label);
 
