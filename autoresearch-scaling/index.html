@@ -4,573 +4,740 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scaling Laws for Autoresearch Agents | Nonlinearity</title>
-<meta name="description" content="Across 1,473 controlled runs and 32 public engineering & science benchmarks, autonomous research agents obey predictable laws along depth, reach, and width.">
+<meta name="description" content="Across 1,426 controlled runs and 32 public benchmarks, autonomous research obeys three scaling laws that govern how fast agents climb, why they stall, and when small sharing teams beat running solo.">
 <link rel="canonical" href="https://nonlinearity.net/autoresearch-scaling/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Nonlinearity">
 <meta property="og:title" content="Scaling Laws for Autoresearch Agents">
-<meta property="og:description" content="Across 1,473 controlled runs and 32 public engineering & science benchmarks, autonomous research agents obey predictable laws along depth, reach, and width.">
+<meta property="og:description" content="Across 1,426 controlled runs and 32 public benchmarks, autonomous research obeys three scaling laws that govern how fast agents climb, why they stall, and when small sharing teams beat running solo.">
 <meta property="og:url" content="https://nonlinearity.net/autoresearch-scaling/">
 <meta property="og:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Scaling Laws for Autoresearch Agents">
-<meta name="twitter:description" content="Across 1,473 controlled runs and 32 public engineering & science benchmarks, autonomous research agents obey predictable laws along depth, reach, and width.">
+<meta name="twitter:description" content="Across 1,426 controlled runs and 32 public benchmarks, autonomous research obeys three scaling laws that govern how fast agents climb, why they stall, and when small sharing teams beat running solo.">
 <meta name="twitter:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png">
 <meta name="theme-color" id="themeColor" content="#f7f7f4">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f7f7f4'/><path d='M3 27 C13 27 17 22 21 13 C23 8 25 5 29 3' stroke='%231f4e79' fill='none' stroke-width='2.8' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<script>try{var _t=localStorage.getItem("nl-theme"),_d=_t==="dark"||(_t!=="light"&&matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);var _m=document.getElementById("themeColor");if(_m)_m.content=_d?"#0e1013":"#f7f7f4";}catch(e){}</script>
-<link rel="stylesheet" href="assets/site.css?v=20261216e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+<script>try{if(localStorage.getItem("nl-theme")==="dark"){document.documentElement.setAttribute("data-theme","dark");var _m=document.getElementById("themeColor");if(_m)_m.content="#0e1013";}}catch(e){}</script>
+<link rel="stylesheet" href="assets/v2.css?v=20261216v15">
 </head>
 <body>
 
 <header class="top">
   <div class="top-inner">
     <div class="brand-group">
-      <a class="mark" href="../" aria-label="Nonlinearity home">
+      <a class="mark" href="https://nonlinearity.net/" aria-label="Nonlinearity home">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27 C13 27 17 22 21 13 C23 8 25 5 29 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
         <span>Nonlinearity</span>
       </a>
       <span class="brand-sep" aria-hidden="true">/</span>
-      <a class="brand-crumb" href="./">Autoresearch Scaling</a>
+      <a class="brand-crumb" href="index.html">Autoresearch Scaling</a>
     </div>
     <div class="top-right">
-      <nav class="nav-tabs" aria-label="Pages">
-        <a href="./" aria-current="page">Essay</a>
-        <a href="./trajectories/index.html">Trajectories</a>
+      <nav class="nav-links" aria-label="Primary links">
+        <a href="index.html" aria-current="page">Essay</a>
+        <a href="trajectories/index.html">Trajectories</a>
+        <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Paper</a>
+        <a href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
-      <button class="theme" type="button" id="themeBtn" aria-label="Switch color theme">
+      <button class="theme" type="button" id="themeBtn" aria-label="Switch to dark theme">
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8 A6.2 6.2 0 0 1 8 14.2 Z" fill="currentColor"/></svg>
       </button>
     </div>
   </div>
 </header>
 
-<main class="wrap">
+<main>
 
-<!-- ==================== HERO & 10-SECOND VISUAL TL;DR ==================== -->
-<section class="hero" aria-labelledby="title">
-  <div class="hero-head">
-    <p class="label">Research Report &middot; December 2026</p>
-    <h1 id="title">Scaling Laws for <em>Autoresearch</em> Agents</h1>
+  <!-- ==================== HERO ==================== -->
+  <header class="hero col">
+    <p class="label">Technical Report &middot; December 2026 &middot; <a href="https://doi.org/10.5281/zenodo.25282241" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid currentColor;">DOI 10.5281/zenodo.25282241</a></p>
+    <h1>Scaling Laws for <em>Autoresearch</em> Agents</h1>
+    <p class="deck">
+      One run at a time, autonomous research is discrete, rugged, and high-variance. In aggregate, it obeys three scaling laws that govern how fast agents climb, why they stall, and when parallel teams actually beat running solo.
+    </p>
     <p class="authors">
       Yufa Zhou<sup>1,2</sup>, Zeyi Zhang<sup>1,3,4</sup>, Hao Mark Chen<sup>1,5</sup>, Yu Li<sup>6</sup>, Zhiyi Shi<sup>7,8</sup>, Kwan Kin Chan<sup>9</sup>, Yu Mao<sup>9</sup>, and Anru R. Zhang<sup>2</sup>
     </p>
     <p class="affils">
-      <span class="affil"><sup>1</sup>Nonlinearity</span> &middot; <span class="affil"><sup>2</sup>Duke University</span> &middot; <span class="affil"><sup>3</sup>UC Berkeley</span> &middot; <span class="affil"><sup>4</sup>Lawrence Berkeley National Laboratory</span> &middot; <span class="affil"><sup>5</sup>Imperial College London</span> &middot; <span class="affil"><sup>6</sup>George Washington University</span> &middot; <span class="affil"><sup>7</sup>Harvard University</span> &middot; <span class="affil"><sup>8</sup>UIUC</span> &middot; <span class="affil"><sup>9</sup>Independent Researcher</span>
+      <span class="affil"><sup>1</sup>Nonlinearity</span> &middot;
+      <span class="affil"><sup>2</sup>Duke University</span> &middot;
+      <span class="affil"><sup>3</sup>UC Berkeley</span> &middot;
+      <span class="affil"><sup>4</sup>Lawrence Berkeley National Laboratory</span> &middot;
+      <span class="affil"><sup>5</sup>Imperial College London</span> &middot;
+      <span class="affil"><sup>6</sup>George Washington University</span> &middot;
+      <span class="affil"><sup>7</sup>Harvard University</span> &middot;
+      <span class="affil"><sup>8</sup>UIUC</span> &middot;
+      <span class="affil"><sup>9</sup>Independent Researcher</span>
     </p>
 
     <div class="action-bar">
-      <a class="pill-btn" id="paperLink" href="./paper.pdf" target="_blank" rel="noopener noreferrer">
+      <a class="pill-btn is-primary" href="paper.pdf" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5 H10 L12.5 5 V13.5 H3.5 Z M5.5 7.5 H10.5 M5.5 10 H10.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
         Paper (PDF)
       </a>
       <a class="pill-btn" href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4 L1.8 8 L5.5 12 M10.5 4 L14.2 8 L10.5 12" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Code
+        GitHub
       </a>
       <a class="pill-btn" href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.2" ry="1.9" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M2.8 4 V12 C2.8 13.1 5.1 13.9 8 13.9 C10.9 13.9 13.2 13.1 13.2 12 V4 M2.8 8 C2.8 9.1 5.1 9.9 8 9.9 C10.9 9.9 13.2 9.1 13.2 8" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
-        Dataset
+        Dataset (HF)
       </a>
-      <a class="pill-btn is-primary" href="./trajectories/index.html">
+      <a class="pill-btn" href="trajectories/index.html">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 13 H5 V9.5 H8.5 V6 H11.5 V3 H14.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Trajectories
+        Trajectory Viewer
       </a>
     </div>
+  </header>
 
-    <div class="tldr">
+  <article class="essay-body">
+
+    <!-- ==================== OPENING ==================== -->
+    <div class="col prose">
       <p>
-        When a long-running coding or research agent stalls, the choice between more rounds, <code>/compact</code>, a fresh session, parallel agents, or a stronger model is usually a guess. <strong>1,473 controlled runs</strong> and <strong>32 public engineering and science benchmarks</strong> give four empirical laws for why runs stall and where to spend compute next.
+        Frontier agents now run autonomous research loops across formal math, GPU kernels, ML training, and scientific computing: give an agent a program, a verifier, and a metric to beat, and let it edit, test, and keep improvements for hours or days. Yet one run at a time, progress looks jagged and unpredictable, leaving practitioners guessing what to buy next: more rounds, compaction, a fresh session, parallel copies, or a stronger model.
       </p>
-    </div>
-  </div>
-
-  <!-- 4 Universal-Metric Visual Cards (Zero unexplained units; 1 click jumps to section) -->
-  <nav class="summary-grid" aria-label="Headline findings">
-    <a class="sum-card" href="#sec-tokens">
-      <div class="sum-top">
-        <span class="sum-title">Count generated tokens, not rounds</span>
-        <span class="sum-arrow" aria-hidden="true">&rarr;</span>
-      </div>
-      <p class="sum-sub">91&ndash;99% of billed tokens are cached re-reads</p>
-      <svg class="sum-viz" viewBox="0 0 220 98" aria-hidden="true">
-        <!-- Left mini-panel: Rounds (diverging) -->
-        <line x1="10" y1="74" x2="94" y2="74" stroke="var(--line-2)" stroke-width="1"/>
-        <path d="M14,22 Q36,42 58,47 L90,48" fill="none" stroke="var(--c-amber)" stroke-width="2.1" stroke-linecap="round"/>
-        <path d="M14,22 Q42,50 66,61 L90,67" fill="none" stroke="var(--c-blue)" stroke-width="2.1" stroke-linecap="round"/>
-        <line x1="86" y1="50" x2="86" y2="65" stroke="var(--c-amber)" stroke-width="1.3" stroke-dasharray="2 2"/>
-        <text x="52" y="13" text-anchor="middle" class="sum-ref">11% fake gap</text>
-        <text x="52" y="89" text-anchor="middle" class="sum-cap">by rounds</text>
-
-        <!-- Center arrow -->
-        <path d="M101,49 L115,49 M111,45 L115,49 L111,53" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-
-        <!-- Right mini-panel: Generated tokens (one shared curve) -->
-        <line x1="124" y1="74" x2="210" y2="74" stroke="var(--line-2)" stroke-width="1"/>
-        <path d="M128,22 Q154,48 180,61 L206,68" fill="none" stroke="var(--c-blue)" stroke-width="2.3" stroke-linecap="round"/>
-        <path d="M128,23 Q146,41 162,52" fill="none" stroke="var(--c-amber)" stroke-width="2.3" stroke-linecap="round"/>
-        <circle cx="162" cy="52" r="3.2" fill="var(--c-amber)" stroke="var(--bg-2)" stroke-width="1.3"/>
-        <text x="167" y="13" text-anchor="middle" class="sum-num" fill="var(--c-blue)">&lt;1% overlap</text>
-        <text x="167" y="89" text-anchor="middle" class="sum-cap">gen. tokens</text>
-      </svg>
-    </a>
-
-    <a class="sum-card" href="#sec-stalls">
-      <div class="sum-top">
-        <span class="sum-title">Start fresh instead of /compact</span>
-        <span class="sum-arrow" aria-hidden="true">&rarr;</span>
-      </div>
-      <p class="sum-sub">Recovery when restarting a stalled agent</p>
-      <svg class="sum-viz" viewBox="0 0 220 98" aria-hidden="true">
-        <line x1="12" y1="22" x2="208" y2="22" stroke="var(--c-blue)" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.55"/>
-        <text x="208" y="14" text-anchor="end" class="sum-ref">100% = clean fresh restart</text>
-        <line x1="12" y1="74" x2="208" y2="74" stroke="var(--line-2)" stroke-width="1"/>
-
-        <rect x="24" y="24" width="42" height="50" rx="3" fill="var(--c-blue)"/>
-        <text x="45" y="19" text-anchor="middle" class="sum-num" fill="var(--c-blue)">96%</text>
-        <text x="45" y="89" text-anchor="middle" class="sum-cap">+300k junk</text>
-
-        <rect x="89" y="47" width="42" height="27" rx="3" fill="var(--c-amber)"/>
-        <text x="110" y="42" text-anchor="middle" class="sum-num" fill="var(--c-amber)">52%</text>
-        <text x="110" y="89" text-anchor="middle" class="sum-cap">/compact</text>
-
-        <rect x="154" y="70" width="42" height="4" rx="1.5" fill="var(--c-slate)"/>
-        <text x="175" y="64" text-anchor="middle" class="sum-num" fill="var(--muted)">0%</text>
-        <text x="175" y="89" text-anchor="middle" class="sum-cap">keep chatting</text>
-      </svg>
-    </a>
-
-    <a class="sum-card" href="#sec-review">
-      <div class="sum-top">
-        <span class="sum-title">Step outside the loop to invent</span>
-        <span class="sum-arrow" aria-hidden="true">&rarr;</span>
-      </div>
-      <p class="sum-sub">Runs that invent the winning architecture</p>
-      <svg class="sum-viz" viewBox="0 0 220 98" aria-hidden="true">
-        <line x1="12" y1="26" x2="208" y2="26" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"/>
-        <text x="12" y="18" text-anchor="start" class="sum-ref">out of 8 stalled runs</text>
-        <line x1="12" y1="74" x2="208" y2="74" stroke="var(--line-2)" stroke-width="1"/>
-
-        <rect x="24" y="70" width="42" height="4" rx="1.5" fill="var(--c-slate)" fill-opacity="0.7"/>
-        <text x="45" y="64" text-anchor="middle" class="sum-num" fill="var(--muted)">0 / 8</text>
-        <text x="45" y="89" text-anchor="middle" class="sum-cap">keep editing</text>
-
-        <rect x="89" y="38" width="42" height="36" rx="3" fill="var(--c-teal)"/>
-        <text x="110" y="33" text-anchor="middle" class="sum-num" fill="var(--c-teal)">6 / 8</text>
-        <text x="110" y="89" text-anchor="middle" class="sum-cap">same model</text>
-
-        <rect x="154" y="32" width="42" height="42" rx="3" fill="var(--c-blue)"/>
-        <text x="175" y="23" text-anchor="middle" class="sum-num" fill="var(--c-blue)">7 / 8</text>
-        <text x="175" y="89" text-anchor="middle" class="sum-cap">stronger model</text>
-      </svg>
-    </a>
-
-    <a class="sum-card" href="#sec-teams">
-      <div class="sum-top">
-        <span class="sum-title">Small sharing teams beat solo &amp; managers</span>
-        <span class="sum-arrow" aria-hidden="true">&rarr;</span>
-      </div>
-      <p class="sum-sub">Gain over 100 independent agents (4/4 benchmarks)</p>
-      <svg class="sum-viz" viewBox="0 0 220 98" aria-hidden="true">
-        <line x1="12" y1="58" x2="208" y2="58" stroke="var(--line-2)" stroke-width="1"/>
-        <text x="208" y="13" text-anchor="end" class="sum-ref">0% = 100 solo agents</text>
-
-        <rect x="24" y="22" width="42" height="36" rx="3" fill="var(--c-blue)"/>
-        <text x="45" y="17" text-anchor="middle" class="sum-num" fill="var(--c-blue)">+20.8%</text>
-        <text x="45" y="89" text-anchor="middle" class="sum-cap">10&times;10 teams</text>
-
-        <rect x="89" y="51" width="42" height="7" rx="2" fill="var(--c-amber)"/>
-        <text x="110" y="46" text-anchor="middle" class="sum-num" fill="var(--c-amber)">+3.6%</text>
-        <text x="110" y="89" text-anchor="middle" class="sum-cap">100-agent forum</text>
-
-        <rect x="154" y="58" width="42" height="17" rx="2" fill="var(--c-slate)" fill-opacity="0.82"/>
-        <text x="175" y="52" text-anchor="middle" class="sum-num" fill="var(--muted)">&minus;10.5%</text>
-        <text x="175" y="89" text-anchor="middle" class="sum-cap">manager</text>
-      </svg>
-    </a>
-  </nav>
-
-  <!-- Anthropic-Style Visual Diagnostic Flowchart -->
-  <aside class="diag-band" aria-labelledby="diag-heading">
-    <div class="diag-head">
-      <div>
-        <p class="label">Diagnostic Guide</p>
-        <h2 class="diag-title" id="diag-heading">Your autonomous agent just stalled. Why?</h2>
-      </div>
-      <p class="diag-sub">A stall has one of three causes, and each needs a different fix.</p>
+      <p>
+        To measure instead of guess, we ran 1,426 controlled core runs<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn1" data-sn="sn1" title="Toggle margin note 1">1</button><span class="sidenote" id="sn1" role="note"><span class="sn-num">1</span> 1,473 total runs when including 47 noisy 5-minute <code>nanochat</code> training runs used to test verifier noise.</span> across Anthropic&rsquo;s VLIW kernel (cycles), lossless Telemetry sensor compression (bytes per log, with a 6,397 B analytical coding reference), and AtCoder Heuristic Contest 014 grid packing, then audited 32 public benchmarks and six unseen models:
+      </p>
+      <ul class="brief-list">
+        <li><strong>Depth:</strong> Progress follows a power law in <em>effective work</em> (newly generated tokens, not rounds or cached reads), forecasting unseen refreshed runs 8&times; ahead within ~1% of total runtime.</li>
+        <li><strong>Reach:</strong> Stalls split into three causal ceilings (session wear, idea anchoring, execution limits); each breaks only under its matched lever, while seven tested harness controls were null.</li>
+        <li><strong>Width:</strong> Independent parallel runs flatten against a hard edge set by one missing idea, while 10&times;10 peer code-sharing teams finish +40% above 100 solo agents on Qwen <code>kda</code> and central managers lose 4/4.</li>
+      </ul>
     </div>
 
-    <div class="diag-grid">
-      <div class="diag-col is-wear">
-        <div class="diag-step">
-          <span class="diag-num">Stall 01 &middot; Context Wear</span>
-        </div>
-        <h3>Session wear</h3>
-        <p class="diag-symptom">
-          The transcript fills with past failures and &ldquo;nothing left to try&rdquo; verdicts; thinking per turn drops 9&times;.
+    <!-- ==================== SECTION 1: FRAME ==================== -->
+    <section class="sec" aria-labelledby="h-frame">
+      <div class="col prose">
+        <h2 id="h-frame">Research is optimization in program space</h2>
+        <p>
+          Training optimizes model weights; autoresearch optimizes programs. The best code on disk is the current iterate, kept commits are steps, and the agent (model plus harness) is the proposal distribution.
         </p>
-        <div class="diag-arrow-row">&darr; Fix</div>
-        <a class="diag-fix" href="#sec-stalls">
-          <span class="diag-fix-title"><span>Start a fresh session</span><span aria-hidden="true">&rarr;</span></span>
-          <span class="diag-fix-note">Keep saved code &amp; experiment logs; skip <code>/compact</code>.</span>
-        </a>
-      </div>
-
-      <div class="diag-col is-idea">
-        <div class="diag-step">
-          <span class="diag-num">Stall 02 &middot; Anchoring</span>
-        </div>
-        <h3>Local idea anchoring</h3>
-        <p class="diag-symptom">
-          In a clean session, diff-by-diff editing still keeps the agent adjusting the same architecture.
+        <p>
+          Unlike SGD, that proposal distribution has chat memory. Inside one unbroken session, failed tries both wear the agent down (fewer tokens, fewer edits) and anchor it to the current design. A context refresh clears the chat and restarts from the best code while keeping all files and notes on disk.
         </p>
-        <div class="diag-arrow-row">&darr; Fix</div>
-        <a class="diag-fix" href="#sec-review">
-          <span class="diag-fix-title"><span>1-turn standalone review</span><span aria-hidden="true">&rarr;</span></span>
-          <span class="diag-fix-note">Ask for a review outside the edit loop. The same model is enough.</span>
-        </a>
-      </div>
-
-      <div class="diag-col is-exec">
-        <div class="diag-step">
-          <span class="diag-num">Stall 03 &middot; Execution</span>
-        </div>
-        <h3>Tool / capability ceiling</h3>
-        <p class="diag-symptom">
-          The agent proposes the winning idea but cannot land the coupled multi-part refactor.
+        <p>
+          Compute therefore does two distinct jobs: scaling <em>within</em> a fixed capability boundary versus <em>shifting</em> that boundary itself.
         </p>
-        <div class="diag-arrow-row">&darr; Fix</div>
-        <a class="diag-fix" href="#fig-exec">
-          <span class="diag-fix-title"><span>Give live tools or upgrade model</span><span aria-hidden="true">&rarr;</span></span>
-          <span class="diag-fix-note">Restore an interactive shell/profiler, or step up a model tier.</span>
-        </a>
-      </div>
-    </div>
-
-    <div class="diag-foot">
-      <span><strong>Scaling out with parallel agents?</strong> Use <strong>small sharing teams (8&ndash;10 peers)</strong>; independent pools stop at the single-run ceiling.</span>
-      <a href="#sec-teams">See 100-agent benchmarks &rarr;</a>
-    </div>
-  </aside>
-</section>
-
-<!-- ==================== SECTION 1: GENERATED TOKENS CLOCK ==================== -->
-<section class="sec" id="sec-tokens" aria-labelledby="h-tokens">
-  <div class="col prose">
-    <span class="sec-num">01</span>
-    <h2 id="h-tokens">Generated tokens, not rounds, collapse the curve</h2>
-    <p>
-      An autoresearch agent runs a stateful loop: propose a code edit, run an automated verifier, keep the best commit. As a session ages on <strong>CPU kernel optimization</strong>, thinking per turn shrinks 9&times; and cached prompt re-reads grow to <strong>91%&ndash;99% of billed tokens</strong>, so rounds and billed tokens both misstate the work done.
-    </p>
-    <p>
-      <strong>Cumulative generated tokens</strong> <var>W</var>, thinking plus visible output, remove both distortions. Single sessions and stall-triggered fresh sessions fall on <strong>one power-law curve to within 1%</strong>, and that curve, fitted to single sessions, forecasts refreshed runs <strong>8&times; ahead</strong> on Haiku 5.5 and 5.5&times; ahead on Sonnet 5.5.
-    </p>
-  </div>
-
-  <figure class="fig">
-    <div class="essay-plate" id="heroPlate">
-      <div class="essay-plate-head">
-        <div>
-          <div class="plate-title">CPU kernel optimization: rounds vs. generated tokens</div>
-          <p class="plate-sub">Claude Haiku 5.5 on the VLIW simulator &middot; 95% bands &middot; lower is faster &darr;</p>
-        </div>
-        <div class="text-toggle" role="group" aria-label="Horizontal axis metric">
-          <button type="button" class="hero-mode-btn" data-mode="rounds" aria-pressed="true">By rounds</button>
-          <button type="button" class="hero-mode-btn" data-mode="generated" aria-pressed="false">By generated tokens W</button>
-        </div>
-      </div>
-      <div class="plate-body" id="heroPlateHost"></div>
-    </div>
-    <figcaption>
-      <strong>Figure 1.</strong> By rounds, long single sessions sit 11% above stall-triggered fresh sessions at round 120. By generated tokens <var>W</var>, the two curves agree within 1%.
-    </figcaption>
-  </figure>
-
-  <details class="drawer">
-    <summary>Mathematical framework &amp; scaling-regime taxonomy (from &sect;2 of the paper)</summary>
-    <div class="drawer-body">
-      <div class="eq-grid">
-        <div class="eq-card">
-          <div class="eq-card-k">Depth ODE</div>
-          <div class="eq-card-f">L(W) = L<sup>&#x22C6;</sup><sub>&pi;</sub> + c<sub>W</sub> W<sup>&minus;&alpha;<sub>W</sub></sup><br>&alpha;<sub>W</sub> = 1 / (&beta; + &gamma; &minus; 1)</div>
-          <div class="eq-card-d">As gap <var>g</var> = <var>L</var> &minus; <var>L</var><sup>&#x22C6;</sup><sub>&pi;</sub> shrinks, winning edits grow rarer (&prop; <var>g</var><sup>&beta;</sup>) and smaller (&prop; <var>g</var><sup>&gamma;</sup>).</div>
-        </div>
-        <div class="eq-card">
-          <div class="eq-card-k">Breakthrough factorization</div>
-          <div class="eq-card-f">P(breakthrough) =<br>P(attempt) &middot; P(propose | attempt) &middot; P(execute | propose)</div>
-          <div class="eq-card-d">A stall occurs when any factor approaches zero: worn sessions cut attempts, local anchoring cuts proposals, and weak tools or models cut execution.</div>
-        </div>
-        <div class="eq-card">
-          <div class="eq-card-k">Width hard edge</div>
-          <div class="eq-card-f">L(N) &asymp; L<sub>edge</sub> + c<sub>N</sub> N<sup>&minus;&alpha;<sub>N</sub></sup><br>&alpha;<sub>N</sub> = 1 at a closed bottleneck</div>
-          <div class="eq-card-d">When a reach bottleneck caps single runs with positive edge density, Weibull extreme value theory gives 1/<var>N</var> saturation.</div>
-        </div>
       </div>
 
-      <div class="table-scroll">
-        <table class="clean-table">
-          <thead>
-            <tr>
-              <th>Axis</th>
-              <th>Regime</th>
-              <th>Law</th>
-              <th>Condition &amp; examples</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th>Depth</th>
-              <td>Exponential</td>
-              <td class="mono">L<sup>&#x22C6;</sup><sub>&pi;</sub> + c exp(&minus;&nu;W)</td>
-              <td>No double slowdown (&kappa; = 0); flattens 54 to 91 cycles early on CPU kernel optimization (VLIW).</td>
-            </tr>
-            <tr>
-              <th>Depth</th>
-              <td>Power law</td>
-              <td class="mono">L<sup>&#x22C6;</sup><sub>&pi;</sub> + c<sub>W</sub> W<sup>&minus;&alpha;<sub>W</sub></sup></td>
-              <td>Double slowdown with reachable floor (CPU kernel / VLIW, lossless compression / Telemetry, Claude Fable 5.2 on FrontierAI4S).</td>
-            </tr>
-            <tr>
-              <th>Depth</th>
-              <td>Log-linear</td>
-              <td class="mono">a &minus; b ln W</td>
-              <td>No floor inside budget (grid packing / AHC014, 5-minute neural-net training / <code>nanochat</code>, GPT-6 Astra AI4S mean).</td>
-            </tr>
-            <tr>
-              <th>Width</th>
-              <td>Weibull hard edge</td>
-              <td class="mono">L<sub>edge</sub> + c<sub>N</sub> N<sup>&minus;&alpha;<sub>N</sub></sup></td>
-              <td>Closed bottleneck with positive edge density (CPU kernel Haiku solo, Qwen3.8 solo on H100 GPU kernel <code>kda</code>).</td>
-            </tr>
-            <tr>
-              <th>Width</th>
-              <td>Gumbel unblocked climb</td>
-              <td class="mono">a + b ln N</td>
-              <td>No closed bottleneck in budget (grid packing / AHC014, DeepSeek-V4.1 on H100 GPU kernel <code>kda</code>).</td>
-            </tr>
-            <tr>
-              <th>Width</th>
-              <td>Gaussian baseline</td>
-              <td class="mono">&mu; &plusmn; &sigma;&radic;(2 ln N)</td>
-              <td>Unbounded normal tail; systematically overshoots bounded hard edges.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </details>
-</section>
+      <figure class="fig-block med" id="frameInteractive">
+        <div class="frame-plate">
+          <div class="frame-img-wrap">
+            <svg id="frameInteractiveSvg" class="frame-svg" viewBox="0 0 380 416" role="img" aria-label="Interactive contour map of program space showing a single session stopping at the outer session-floor contour L_sess, N parallel runs pushing slightly deeper to the inner parallel hard-edge contour L_edge, context refreshes descending to the dotted blue agent floor L*_pi, and a boundary shift crossing into a deeper basin.">
+              <defs>
+                <marker id="frameReachArrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                  <path d="M 1 2 L 8.5 5 L 1 8 z" fill="var(--c-purple)"/>
+                </marker>
+              </defs>
 
-<!-- ==================== SECTION 2: WORN HISTORY VS CONTEXT LENGTH ==================== -->
-<section class="sec" id="sec-stalls" aria-labelledby="h-stalls">
-  <div class="col prose">
-    <span class="sec-num">02</span>
-    <h2 id="h-stalls">Stalls come from worn history, not context length</h2>
-    <p>
-      We branched four interventions from the <strong>same stalled commits</strong>, with code and experiment logs identical and only the conversation history changed. A <strong>clean fresh session</strong> revives 16/16 stalled runs. Prepending <strong>300,000 tokens of unrelated text</strong> keeps <strong>96%</strong> of that recovery, so length does not cause the stall. A <strong><code>/compact</code>-style summary</strong> of the worn chat keeps <strong>52%</strong>: of 147 audited summaries, 92%&ndash;100% carry past failures forward.
-    </p>
-  </div>
+              <!-- Topographic contours: Ring 2 = L_sess (amber), Ring 3 = L_edge (slate), Ring 4 = L*_pi (blue) -->
+              <g class="fp-contours" fill="none">
+                <path d="M 36 106 C 86 54, 258 58, 334 120 C 378 158, 376 306, 316 362 C 254 404, 98 402, 36 350 C 4 322, 6 150, 36 106 Z" stroke="var(--line-2)" stroke-opacity="0.30" stroke-width="1.15"/>
+                <path d="M 52 120 C 98 68, 248 72, 316 130 C 368 176, 366 298, 304 348 C 240 398, 102 392, 48 338 C 8 298, 12 170, 52 120 Z" stroke="var(--line-2)" stroke-opacity="0.38" stroke-width="1.15"/>
+                <!-- Outer dashed amber contour: single-session floor L_sess (e.g. 1,136 cyc on VLIW) -->
+                <path class="fp-session-contour" d="M 72 138 C 114 92, 232 94, 290 144 C 338 186, 336 286, 280 330 C 224 372, 114 368, 66 320 C 30 284, 34 182, 72 138 Z" stroke="var(--c-amber)" stroke-opacity="0.46" stroke-width="1.45" stroke-dasharray="4 4"/>
+                <!-- Inner dashed slate contour: parallel hard edge L_edge (e.g. 1,095 cyc, strictly tighter than L_sess) -->
+                <path class="fp-edge-contour" d="M 94 156 C 128 118, 218 118, 266 158 C 306 194, 304 274, 258 310 C 212 344, 128 340, 88 302 C 58 272, 62 192, 94 156 Z" stroke="var(--c-slate)" stroke-opacity="0.62" stroke-width="1.5" stroke-dasharray="3 3.5"/>
+              </g>
 
-  <figure class="fig">
-    <div class="essay-plate">
-      <div class="essay-plate-head">
-        <div>
-          <div class="plate-title">What revives a stalled agent</div>
-          <p class="plate-sub">10-round recovery from identical stalled commits &middot; 100% = clean fresh session (&plusmn;1 SE)</p>
+              <!-- Dotted agent-floor boundary L*_pi (e.g. 1,013 cyc) & inner unreachable basin -->
+              <g class="fp-floor-region">
+                <path d="M 118 172 C 142 146, 204 144, 240 176 C 272 204, 270 258, 236 286 C 204 310, 140 310, 114 282 C 92 258, 94 198, 118 172 Z" fill="var(--c-blue)" fill-opacity="0.085" stroke="var(--c-blue)" stroke-width="2.1" stroke-dasharray="3.5 4.5"/>
+                <ellipse cx="182" cy="226" rx="54" ry="47" fill="none" stroke="var(--c-blue)" stroke-opacity="0.28" stroke-width="1.15" stroke-dasharray="3 3.5"/>
+                <ellipse cx="182" cy="226" rx="28" ry="24" fill="none" stroke="var(--c-blue)" stroke-opacity="0.34" stroke-width="1.15" stroke-dasharray="2.5 3"/>
+              </g>
+
+              <!-- Unknown optimum star & agent floor landmark -->
+              <g class="fp-landmarks">
+                <path d="M182,216.5 L184.7,222.4 L191.2,223.1 L186.3,227.5 L187.7,233.8 L182,230.6 L176.3,233.8 L177.7,227.5 L172.8,223.1 L179.3,222.4 Z" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.4" stroke-linejoin="round"/>
+                <text class="fp-lbl svg-halo" x="166" y="222" text-anchor="end">optimum</text>
+                <text class="fp-sub svg-halo" x="166" y="236" text-anchor="end">(unknown)</text>
+                <circle cx="228" cy="288" r="4" fill="var(--c-blue)" stroke="var(--bg)" stroke-width="1.4"/>
+                <text class="fp-lbl-blue svg-halo" x="237" y="291" text-anchor="start">agent floor <tspan font-style="italic">L</tspan><tspan baseline-shift="super" font-size="8.5">&#x2217;</tspan></text>
+              </g>
+
+              <!-- Path 3: N parallel runs (width — push past L_sess and halt on the tighter L_edge contour) -->
+              <g class="fp-path" data-path="parallel" tabindex="-1">
+                <path class="fp-hit" d="M 24 272 C 42 332, 108 352, 159.4 332.1"/>
+                <path class="fp-hit" d="M 24 272 C 62 366, 212 378, 249.3 315.7"/>
+                <!-- Run A: west-southwest across L_sess to L_edge (8 o'clock) -->
+                <path class="fp-stroke" d="M 24 272 Q 46 286, 77.4 286.7" fill="none" stroke="var(--c-slate)" stroke-width="1.9" stroke-linecap="round"/>
+                <!-- Run B: south arc across L_sess to bottom of L_edge (6 o'clock) -->
+                <path class="fp-stroke" d="M 24 272 C 42 332, 108 352, 159.4 332.1" fill="none" stroke="var(--c-slate)" stroke-width="1.95" stroke-linecap="round"/>
+                <!-- Run C: wide outer sweep around to southeast flank of L_edge (4:30 o'clock) -->
+                <path class="fp-stroke" d="M 24 272 C 62 366, 212 378, 249.3 315.7" fill="none" stroke="var(--c-slate)" stroke-width="1.8" stroke-opacity="0.88" stroke-linecap="round"/>
+                <!-- Stepping dots along all 3 fanned-out trajectories -->
+                <circle cx="46" cy="281" r="2.6" fill="var(--c-slate)" stroke="var(--bg)" stroke-width="1.1"/>
+                <circle cx="52" cy="316" r="2.6" fill="var(--c-slate)" stroke="var(--bg)" stroke-width="1.1"/>
+                <circle cx="106" cy="340" r="2.6" fill="var(--c-slate)" stroke="var(--bg)" stroke-width="1.1"/>
+                <circle cx="76" cy="346" r="2.5" fill="var(--c-slate)" stroke="var(--bg)" stroke-width="1.1"/>
+                <circle cx="152" cy="364" r="2.5" fill="var(--c-slate)" stroke="var(--bg)" stroke-width="1.1"/>
+                <circle cx="216" cy="348" r="2.5" fill="var(--c-slate)" stroke="var(--bg)" stroke-width="1.1"/>
+                <!-- 3 widely separated X marks on the inner dashed slate L_edge contour -->
+                <path d="M73.1,282.4 L81.7,291.0 M81.7,282.4 L73.1,291.0" stroke="var(--c-slate)" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M155.1,327.8 L163.7,336.4 M163.7,327.8 L155.1,336.4" stroke="var(--c-slate)" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M245.0,311.4 L253.6,320.0 M253.6,311.4 L245.0,320.0" stroke="var(--c-slate)" stroke-width="2.2" stroke-linecap="round"/>
+                <text class="fp-lbl-slate svg-halo" x="22" y="393" text-anchor="start"><tspan font-style="italic">N</tspan> parallel runs</text>
+                <text class="fp-sub svg-halo" x="22" y="407" text-anchor="start">(width &middot; halts at <tspan font-style="italic">L</tspan><tspan baseline-shift="sub" font-size="8">edge</tspan>)</text>
+                <text class="fp-sub svg-halo" x="262" y="330" text-anchor="start"><tspan font-style="italic">L</tspan><tspan baseline-shift="sub" font-size="8">edge</tspan></text>
+              </g>
+
+              <!-- Path 1: Single session stops early on outer session-floor contour L_sess -->
+              <g class="fp-path" data-path="session" tabindex="-1">
+                <path class="fp-hit" d="M 24 272 C 18 214, 46 154, 93.7 121.5"/>
+                <path class="fp-stroke" d="M 24 272 C 18 214, 46 154, 93.7 121.5" fill="none" stroke="var(--c-amber)" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="24" cy="272" r="4" fill="var(--c-amber)" stroke="var(--bg)" stroke-width="1.5"/>
+                <circle cx="25" cy="232" r="3.5" fill="var(--c-amber)" stroke="var(--bg)" stroke-width="1.3"/>
+                <circle cx="37" cy="192" r="3.3" fill="var(--c-amber)" stroke="var(--bg)" stroke-width="1.3"/>
+                <circle cx="55" cy="160" r="3.1" fill="var(--c-amber)" stroke="var(--bg)" stroke-width="1.2"/>
+                <circle cx="72" cy="140" r="2.8" fill="var(--c-amber)" stroke="var(--bg)" stroke-width="1.1"/>
+                <circle cx="84" cy="129" r="2.5" fill="var(--c-amber)" stroke="var(--bg)" stroke-width="1.1"/>
+                <path d="M87.4,115.2 L100,127.8 M100,115.2 L87.4,127.8" stroke="var(--c-amber)" stroke-width="3.1" stroke-linecap="round"/>
+                <!-- Subtle worn-chat marker -->
+                <rect x="84" y="88" width="20" height="12" rx="3.5" fill="var(--c-amber)" fill-opacity="0.9"/>
+                <path d="M89,100 L87,105 L94,100 Z" fill="var(--c-amber)" fill-opacity="0.9"/>
+                <circle cx="90" cy="94" r="1.2" fill="var(--bg)"/>
+                <circle cx="94" cy="94" r="1.2" fill="var(--bg)"/>
+                <circle cx="98" cy="94" r="1.2" fill="var(--bg)"/>
+                <circle cx="26" cy="29" r="4.4" fill="var(--c-amber)"/>
+                <text class="fp-lbl-amber svg-halo" x="36" y="33" text-anchor="start">session stops</text>
+                <text class="fp-sub svg-halo" x="36" y="48" text-anchor="start">(session floor <tspan font-style="italic">L</tspan><tspan baseline-shift="sub" font-size="8">sess</tspan>)</text>
+              </g>
+
+              <!-- Path 2: Context refresh extends depth down to dotted agent floor L*_pi -->
+              <g class="fp-path" data-path="refresh" tabindex="-1">
+                <path class="fp-hit" d="M 93.7 121.5 C 122 122, 150 134, 171.7 152.3"/>
+                <path class="fp-stroke fp-dash-anim" d="M 93.7 121.5 C 122 122, 150 134, 171.7 152.3" fill="none" stroke="var(--c-blue)" stroke-width="2.6" stroke-dasharray="6 4" stroke-linecap="round"/>
+                <circle cx="126" cy="128" r="4" fill="var(--bg)" stroke="var(--c-blue)" stroke-width="2"/>
+                <circle cx="151" cy="138" r="3.8" fill="var(--bg)" stroke="var(--c-blue)" stroke-width="2"/>
+                <circle cx="171.7" cy="152.3" r="6.6" fill="var(--bg)" stroke="var(--c-blue)" stroke-width="2.7"/>
+                <text class="fp-lbl-blue svg-halo" x="200" y="74" text-anchor="middle">&#x21BB; refresh (depth)</text>
+                <line x1="176" y1="80" x2="146" y2="128" stroke="var(--c-blue)" stroke-width="1" stroke-opacity="0.55" stroke-dasharray="2 2"/>
+              </g>
+
+              <!-- Path 4: Boundary shift expands reach across dotted agent floor -->
+              <g class="fp-path" data-path="reach" tabindex="-1">
+                <path class="fp-hit" d="M 176 157 C 193 169, 202 185, 195 206"/>
+                <path class="fp-stroke" d="M 176 157 C 193 169, 202 185, 195 206" fill="none" stroke="var(--c-purple)" stroke-width="2.8" stroke-linecap="round" marker-end="url(#frameReachArrow)"/>
+                <circle cx="190" cy="171" r="3.4" fill="var(--c-purple)" stroke="var(--bg)" stroke-width="1.3"/>
+                <circle cx="197" cy="187" r="3.4" fill="var(--c-purple)" stroke="var(--bg)" stroke-width="1.3"/>
+                <circle cx="194" cy="208" r="5.4" fill="var(--c-purple)" stroke="var(--bg)" stroke-width="1.6"/>
+                <text class="fp-lbl-purple svg-halo" x="234" y="126" text-anchor="start">boundary shift</text>
+                <text class="fp-sub-purple svg-halo" x="234" y="141" text-anchor="start">(crosses agent floor)</text>
+                <line x1="230" y1="138" x2="199" y2="167" stroke="var(--c-purple)" stroke-width="1.05" stroke-opacity="0.6"/>
+              </g>
+            </svg>
+          </div>
+
+          <div class="frame-legend" role="group" aria-label="Highlight paths in program space">
+            <button type="button" class="frame-leg-btn" data-path="session" aria-pressed="false">
+              <span class="frame-dot is-amber" aria-hidden="true"></span>
+              <div>
+                <strong>Single session stops early (<span class="math"><i>L</i><sub>sess</sub></span>)</strong>
+                <span>Accumulated failed turns wear the agent down well short of what it can build (1,136 cyc on VLIW).</span>
+              </div>
+            </button>
+            <button type="button" class="frame-leg-btn" data-path="refresh" aria-pressed="false">
+              <span class="frame-dot is-blue" aria-hidden="true"></span>
+              <div>
+                <strong>Context refresh extends depth (<span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>)</strong>
+                <span>Clearing worn chat lets the same model keep descending to its agent floor (1,013 cyc).</span>
+              </div>
+            </button>
+            <button type="button" class="frame-leg-btn" data-path="parallel" aria-pressed="false">
+              <span class="frame-dot is-slate" aria-hidden="true"></span>
+              <div>
+                <strong>Parallel runs sample width (<span class="math"><i>L</i><sub>edge</sub></span>)</strong>
+                <span>Independent copies push past <span class="math"><i>L</i><sub>sess</sub></span> across seeds but halt at a hard parallel edge (1,095 cyc), still short of <span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>.</span>
+              </div>
+            </button>
+            <button type="button" class="frame-leg-btn" data-path="reach" aria-pressed="false">
+              <span class="frame-dot is-purple" aria-hidden="true"></span>
+              <div>
+                <strong>Boundary shifts expand reach</strong>
+                <span>Outside review, live tools, sharing teams, or a stronger model step across the agent floor itself.</span>
+              </div>
+            </button>
+            <div class="frame-reset-row" id="frameResetRow" hidden>
+              <button type="button" class="frame-reset-btn" id="frameResetBtn">All 4 paths</button>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="plate-body" id="sessionSvgHost"></div>
-    </div>
-    <figcaption>
-      <strong>Figure 2.</strong> Unrelated filler leaves recovery nearly intact, a carried-over <code>/compact</code> summary halves it, and continuing the worn chat recovers almost nothing.
-    </figcaption>
-  </figure>
-</section>
+        <figcaption>
+          <strong>Figure 1. Program-space hierarchy (<span class="math"><i>L</i><sub>sess</sub> &gt; <i>L</i><sub>edge</sub> &ge; <i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>).</strong> On VLIW, a single session stalls at 1,136 cycles, independent parallel runs push to a hard edge at 1,095 cycles, context refreshes descend to the 1,013-cycle agent floor, and reach levers cross inside it. Click or hover any path to isolate it.
+        </figcaption>
+      </figure>
 
-<!-- ==================== SECTION 3: REVIEW BREAKTHROUGH, EXECUTION & NOISE ==================== -->
-<section class="sec" id="sec-review" aria-labelledby="h-review">
-  <div class="col prose">
-    <span class="sec-num">03</span>
-    <h2 id="h-review">A review outside the edit loop finds new architectures, with the same model</h2>
-    <p>
-      Once fresh sessions stop helping, the bottleneck is <strong>local diff anchoring</strong>: a request for an incremental edit keeps the agent inside the current code layout. On <strong>lossless data compression</strong> (a sensor telemetry codec), <strong>55 of 58</strong> unaided runs keep encoding records row by row, although 16/16 implement <strong>per-device streams</strong> once told. One standalone review outside the edit loop, with the <strong>same Haiku model</strong>, finds that architecture in 6/8 stalled runs against 0/8 after a clean refresh, for $0.31. Opus as the reviewer reaches <strong>7/8</strong>.
-    </p>
-  </div>
-
-  <figure class="fig">
-    <!-- HERO CENTERPIECE: Side-by-side real Python diff from tel-tr-14 -->
-    <div class="inline-diff" aria-label="Abridged Python diff from lossless compression run tel-tr-14">
-      <div class="inline-diff-head">
-        <span class="inline-diff-title">One-round breakthrough after same-model review (<code>tel-tr-14</code>, round 1 &rarr; 2)</span>
-        <span class="inline-diff-delta">4.3% smaller files in 1 round (6,930 &rarr; 6,634 B/log)</span>
-      </div>
-      <div class="inline-diff-grid">
-        <div class="inline-diff-pane">
-          <div class="inline-diff-bar"><span>Round 1 &middot; Trapped in row-by-row coding</span><span>6,930 B/log</span></div>
-          <pre><span class="dl dl-cmt"># Codes records in log order; pays device rank every row</span><span class="dl">for i in range(n):</span><span class="dl dl-del">-   order, gbs, rcs, phs = due_order(st, prev_ts)</span><span class="dl dl-del">-   rank = m</span><span class="dl dl-del">-   for j in range(m):</span><span class="dl dl-del">-       if c.mix_code('rank', [...], ('d', j), rank_v == j):</span><span class="dl dl-del">-           rank = j; break</span><span class="dl">    dev = order[rank] if rank &lt; m else c.sym('devid', 0, dev_v)</span></pre>
+      <details class="law-derive compare-drawer med">
+        <summary>How autoresearch differs from pretraining &amp; single-query test-time scaling (comparison table)</summary>
+        <div class="law-derive-body compare-table-wrap">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th scope="col">Dimension</th>
+                <th scope="col">Pretraining Scaling</th>
+                <th scope="col">Single-Query Test-Time Scaling</th>
+                <th scope="col">Autoresearch Scaling (Ours)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Target metric</th>
+                <td>Held-out next-token loss</td>
+                <td>Pass@1 or accuracy on a static query</td>
+                <td>Best verified task metric <span class="math"><i>L</i></span></td>
+              </tr>
+              <tr>
+                <th scope="row">Compute metric</th>
+                <td>Training FLOPs via parameters and data</td>
+                <td>Inference tokens via CoT, parallel draws, or short revisions</td>
+                <td>Effective work <span class="math"><i>W</i></span> in generated tokens</td>
+              </tr>
+              <tr>
+                <th scope="row">Verifier &amp; loop</th>
+                <td>Next-token loss on fixed data</td>
+                <td>Pass/fail check or step-grading verifier on a static query</td>
+                <td>Executable verifier over a mutable codebase</td>
+              </tr>
+              <tr>
+                <th scope="row">Selection &amp; variance</th>
+                <td>Expected risk; variance hurts</td>
+                <td>Best of <i>N</i> or short revisions</td>
+                <td>Keep single best; diverse proposals help; evaluator noise traps</td>
+              </tr>
+              <tr>
+                <th scope="row">Limiting floor</th>
+                <td>Data entropy; lowered by scale or architecture</td>
+                <td>What the model can propose, plus verifier error</td>
+                <td>Session, idea, and execution floors; cleared by refreshes, review, tools, or stronger models</td>
+              </tr>
+              <tr>
+                <th scope="row">Parallel scaling</th>
+                <td>Single training run</td>
+                <td>Gains depend on tail lucky draws in <i>N</i></td>
+                <td>Hard edge closing as <span class="math"><i>N</i><sup>&minus;&alpha;<sub><i>N</i></sub></sup></span> (near <span class="math">1/<i>N</i></span> on VLIW); crossed by refreshes, sharing, and review</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div class="inline-diff-pane">
-          <div class="inline-diff-bar"><span>Round 2 &middot; Per-device streams (Haiku self-review)</span><span>6,634 B/log (&minus;4.3%)</span></div>
-          <pre><span class="dl dl-cmt"># Per-device streams; row-by-row rank predictor deleted</span><span class="dl dl-add">+ devs = sorted(streams)</span><span class="dl dl-add">+ n_devs = c.uint('ndev', 0, len(devs))</span><span class="dl dl-add">+ for j in range(n_devs):</span><span class="dl dl-add">+   dev = prev_id + 1 + c.uint('devid', 0, devs[j] - prev_id - 1)</span><span class="dl dl-add">+   for i in range(cnt):</span><span class="dl">      k = c.uint('seq', 'new' if new else 'old', (seq_v - s[0]) &amp; 0xFFFF)</span><span class="dl dl-cmt"># Decoder rebuilds exact log by sorting streams on (ts, dev)</span></pre>
+      </details>
+    </section>
+
+    <!-- ==================== SECTION 2: DEPTH ==================== -->
+    <section class="sec" aria-labelledby="h-depth">
+      <div class="col prose">
+        <h2 id="h-depth">Count effective work, not rounds or billed tokens</h2>
+        <p>
+          Naive compute axes break on agents in opposite ways: rounds overcount tired sessions that stop writing tokens, while billed processed tokens mostly count cached prompt re-reads, measuring reading instead of thinking.
+        </p>
+      </div>
+
+      <div class="depth-micro col" aria-label="Why naive compute axes break: cached reads and turn-to-turn thinking decay">
+        <div class="dm-cell">
+          <div class="dm-kicker">Billed processed tokens</div>
+          <div class="dm-bar-wrap" role="img" aria-label="91 to 99 percent cached prompt re-reads versus 1 to 9 percent uncached input plus generated effective work W">
+            <div class="dm-bar">
+              <div class="dm-bar-cache" style="width:94%"></div>
+              <div class="dm-bar-work" style="width:6%"></div>
+            </div>
+            <div class="dm-bar-labels">
+              <span>91&ndash;99% cached prompt re-reads <em class="dm-dim">(up to 182&times; generated <span class="math"><i>W</i></span>)</em></span>
+              <span class="dm-work-lbl">1&ndash;9% uncached input + <span class="math"><i>W</i></span></span>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="inline-diff-foot">
-        <span>Final best 6,588 B/log, within 3% of the 6,397 B theoretical limit.</span>
-        <a class="text-link" href="./trajectories/index.html?run=tel-tr-14&amp;round=2">Inspect full trajectory &amp; diff &rarr;</a>
-      </div>
-    </div>
-
-    <div class="essay-plate">
-      <div class="essay-plate-head">
-        <div>
-          <div class="plate-title">Breakthrough rate: 1-turn standalone review vs. normal editing</div>
-          <p class="plate-sub">Runs inventing per-device streams, out of 8 paired stalls</p>
-        </div>
-      </div>
-      <div class="plate-body" id="ideaSvgHost"></div>
-    </div>
-
-    <figcaption>
-      <strong>Figure 3.</strong> Top: one same-model review rewrites the codec around per-device streams in one commit. Bottom: runs that find the architecture across 8 paired stalled commits.
-    </figcaption>
-  </figure>
-
-  <div class="col prose sub-block" id="fig-exec">
-    <h3>Two remaining failure modes: execution ceilings and noisy judges</h3>
-    <p>
-      When the agent already has the winning idea, refreshes, hints and reviews stop helping. At Haiku&rsquo;s floor on <strong>CPU kernel optimization</strong> (shell removed from the harness), Haiku proposes 7 of 8 Opus idea families but rarely lands coupled multi-part refactors. A <strong>live shell</strong> or a stronger model moves the score, up to <strong>+3.1%</strong> with Opus 5.5.
-    </p>
-  </div>
-
-  <figure class="fig">
-    <div class="essay-plate">
-      <div class="essay-plate-head">
-        <div>
-          <div class="plate-title">At an execution ceiling, only live tools or stronger models move the score</div>
-          <p class="plate-sub">20-round speedup over Haiku&rsquo;s CPU-kernel floor &middot; 95% CI &middot; higher is faster &rarr;</p>
-        </div>
-      </div>
-      <div class="plate-body" id="execSvgHost"></div>
-    </div>
-    <figcaption>
-      <strong>Figure 4.</strong> Paired interventions at Haiku&rsquo;s CPU-kernel floor. Refreshes, hints and reviews are statistically indistinguishable from zero.
-    </figcaption>
-  </figure>
-
-  <div class="col prose sub-block">
-    <p>
-      Scaling also needs a low-noise verifier. When run-to-run variance exceeds late improvements, as in <strong>5-minute neural-net training</strong> (<em>nanochat</em>), keep-best selection turns into a <strong>winner&rsquo;s curse</strong>: a lucky score becomes the record and <strong>75% of real breakthroughs are discarded</strong>.
-    </p>
-  </div>
-
-  <figure class="fig">
-    <div class="essay-plate">
-      <div class="essay-plate-head">
-        <div>
-          <div class="plate-title">Noisy verifiers throw away 75% of real breakthroughs</div>
-          <p class="plate-sub">Controlled noise injected into the CPU-kernel verifier &middot; 8 Haiku runs per level</p>
-        </div>
-      </div>
-      <div class="plate-body" id="noisePlateHost"></div>
-    </div>
-    <figcaption>
-      <strong>Figure 5.</strong> At training-scale noise (&sigma; = 60 cycles), the agent&rsquo;s own score reports a 10-cycle gain while held-out runtime is <strong>95.5 cycles slower</strong>.
-    </figcaption>
-  </figure>
-</section>
-
-<!-- ==================== SECTION 4: WIDTH & 100-AGENT TEAMS ==================== -->
-<section class="sec" id="sec-teams" aria-labelledby="h-teams">
-  <div class="col prose">
-    <span class="sec-num">04</span>
-    <h2 id="h-teams">Independent parallel runs hit a wall; small sharing teams cross it</h2>
-    <p>
-      More independent agents do not cross a single-run ceiling: best-of-<var>N</var> sampling saturates against a <strong>hard edge</strong>. On <strong>H100 GPU kernel optimization</strong>, 100 independent Qwen3.8 agents stop there because 0/10 top solo runs invent a two-pass segmented scan. When <strong>10 peers share their best verified code</strong>, the team crosses it and runs <strong>39.8% faster</strong> than 100 solo runs, with the same model.
-    </p>
-  </div>
-
-  <figure class="fig">
-    <div class="essay-plate">
-      <div class="essay-plate-head">
-        <div>
-          <div class="plate-title">H100 GPU kernel optimization: solo wall vs. small sharing teams</div>
-          <p class="plate-sub">Attention kernel (kda) &middot; GPU kernel speed (ops/ms, higher is faster &uarr;)</p>
+        <div class="dm-cell">
+          <div class="dm-kicker">Haiku mean thinking per edit (r1 &rarr; r30)</div>
+          <svg class="dm-spark" viewBox="0 0 250 56" role="img" aria-label="Haiku mean thinking tokens per edit decaying roughly as age to the minus 0.75 from 136k at turn 1 down to 15k at turn 30, about a 9x drop.">
+            <line x1="8" y1="44" x2="242" y2="44" stroke="var(--line)" stroke-width="1"/>
+            <path d="M12.0,8.0 L43.2,34.5 L82.1,36.3 L121.1,37.6 L175.7,39.2 L238.0,40.0 L238.0,44 L12.0,44 Z" fill="var(--c-amber)" fill-opacity="0.14"/>
+            <path d="M12.0,8.0 L43.2,34.5 L82.1,36.3 L121.1,37.6 L175.7,39.2 L238.0,40.0" fill="none" stroke="var(--c-amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="12.0" cy="8.0" r="2.8" fill="var(--c-amber)"/>
+            <circle cx="238.0" cy="40.0" r="2.8" fill="var(--c-amber)"/>
+            <text class="dm-svg-lbl" x="12" y="54" text-anchor="start">Turn 1 (136k)</text>
+            <text class="dm-svg-lbl" x="238" y="54" text-anchor="end">Turn 30 (15k)</text>
+            <text class="dm-svg-note" x="238" y="18" text-anchor="end" fill="var(--c-amber)">&prop; age&#x207B;&#x2070;&#x00B7;&#x2077;&#x2075; (~9&times; drop)</text>
+          </svg>
         </div>
       </div>
-      <div class="plate-body" id="kdaSvgHost"></div>
-    </div>
-    <figcaption>
-      <strong>Figure 6.</strong> Independent Qwen3.8 agents saturate at a hard wall that a Gaussian extrapolation overshoots. <strong>10&times;10 small sharing teams</strong> cross it, ahead of a 100-agent shared forum (+29%) and a centralized manager (&minus;6%).
-    </figcaption>
-  </figure>
 
-  <div class="col prose sub-block">
-    <p>
-      Across <strong>four 100-agent benchmarks</strong> (GPU kernel, graph ML, hydrogeology, geophysics), <strong>10&times;10 small sharing teams</strong> win 4/4 with a +20.8% average gain over 100 independent agents. One <strong>100-agent shared forum</strong> averages +3.6% and converges early. A <strong>centralized manager</strong> loses to solo pools 4/4 as the single planner&rsquo;s context wears out.
-    </p>
-  </div>
+      <div class="col prose">
+        <p>
+          The right clock is <strong>effective work (<span class="math"><i>W</i></span>)</strong>: cumulative newly generated thinking plus code tokens. At the same gap above its floor, a tired session improves at nearly the same rate per generated token as a fresh one; it just stops writing tokens. Plotted against <span class="math"><i>W</i></span>, stalled single sessions and stall-refreshed runs collapse onto one power law.
+        </p>
+      </div>
 
-  <figure class="fig">
-    <div class="essay-plate">
-      <div class="essay-plate-head">
-        <div>
-          <div class="plate-title">How to organize 100 parallel agents across four benchmarks</div>
-          <p class="plate-sub">Percent gain over 100 independent solo agents</p>
+      <aside class="law-block col" aria-label="Law 1: Depth — Effective-Work Power Law">
+        <div class="law-kicker">Law 1 &middot; Depth &mdash; Effective-Work Power Law</div>
+        <div class="law-eq math-display">
+          <i>L</i>(<i>W</i>) &thinsp;=&thinsp; <i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span> &thinsp;+&thinsp; <i>c</i><sub><i>W</i></sub>&thinsp;<i>W</i><sup>&minus;&alpha;<sub><i>W</i></sub></sup>
+        </div>
+        <p class="law-intuition">
+          Double effective work <span class="math"><i>W</i></span>, and you roughly halve the remaining gap above the agent floor <span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span> (<span class="math">&alpha;<sub><i>W</i></sub> &approx; 1</span>).
+        </p>
+        <details class="law-derive">
+          <summary>Derivation &amp; regimes</summary>
+          <div class="law-derive-body">
+            <ul>
+              <li>Under a <strong>continuous small-step work clock</strong>, mean-field decoupling (<span class="math">E[<i>w</i>&thinsp;<i>g</i><sup><i>q</i></sup>] &approx; E[<i>w</i>]&thinsp;(E&thinsp;<i>g</i>)<sup><i>q</i></sup></span>), and schedule-invariant <span class="math">(&nu;, <i>q</i>)</span>, winning edits grow rarer (<span class="math">&propto; <i>g</i><sup>&beta;</sup></span>) and smaller in arithmetic-mean winning step (<span class="math">&propto; <i>g</i><sup>&gamma;</sup></span>), giving <span class="math">d<i>g</i>/d<i>W</i> = &minus;&nu;&thinsp;<i>g</i><sup><i>q</i></sup></span> with <span class="math"><i>q</i> = 1 + &kappa; = &beta; + &gamma;</span> and <span class="math">&alpha;<sub><i>W</i></sub> = 1/&kappa;</span> for <span class="math"><i>W</i> &gg; <i>W</i><sub>0</sub></span>.</li>
+              <li>One ODE unifies all three sequential regimes: <strong>power law</strong> (<span class="math">&kappa; &gt; 0</span>, reachable floor), <strong>exponential</strong> (<span class="math">&kappa; = 0</span>, no double slowdown), and the <strong>Box&ndash;Cox log-linear limit</strong>: taking <span class="math">&kappa; &rarr; &infin;</span> with both <span class="math">&#x2113; = <i>g</i><sub>0</sub>/&kappa;</span> and initial rate <span class="math"><i>r</i><sub>0</sub> = &nu;&thinsp;<i>g</i><sub>0</sub><sup>1+&kappa;</sup></span> held fixed yields <span class="math"><i>L</i>(<i>W</i>) = <i>L</i><sub>0</sub> &minus; &#x2113;&thinsp;ln(1 + <i>r</i><sub>0</sub><i>W</i>/&#x2113;)</span>.</li>
+              <li>On VLIW, pooled PPML mean-drift estimation gives <span class="math"><i>q</i> = 1.98 (&plusmn;0.07)</span> (unrounded 1.976, predicting <span class="math">&alpha;<sub><i>W</i></sub> = 1/(<i>q</i>&minus;1) &approx; 1.03</span>, while Figure 2&rsquo;s early-session curve fit lands at <span class="math">&alpha;<sub><i>W</i></sub> = 1.15</span>); causal effort-tier variation yields IV elasticity <span class="math">&eta;<sub>IV</sub> = 1.00</span> (95% CI [0.46, 1.32]). Full proofs and holdout audits appear in Section 2.1 and Appendix B of the <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Technical Report (PDF)</a>.</li>
+            </ul>
+          </div>
+        </details>
+      </aside>
+
+      <figure class="fig-block med" id="depthInteractive">
+        <div class="interactive-card">
+          <div class="interactive-head">
+            <div>
+              <div class="plate-title">Flip the clock: two curves become one</div>
+              <p class="plate-sub">VLIW kernel (Claude Haiku 5.5) &middot; means and 95% bands &middot; lower is faster</p>
+            </div>
+            <div class="head-ctrls">
+              <div class="seg" role="group" aria-label="Horizontal axis metric">
+                <button type="button" class="depth-mode-btn" data-mode="rounds" aria-pressed="true">By rounds</button>
+                <button type="button" class="depth-mode-btn" data-mode="generated" aria-pressed="false">By effective work W</button>
+              </div>
+              <div class="seg" role="group" aria-label="Vertical scale mode">
+                <button type="button" class="depth-scale-btn" data-scale="linear" aria-pressed="true">Linear y</button>
+                <button type="button" class="depth-scale-btn" data-scale="loglog" aria-pressed="false">Log-log</button>
+              </div>
+            </div>
+          </div>
+          <div class="interactive-body" id="depthChartHost"></div>
+        </div>
+        <figcaption>
+          <strong>Figure 2. Rounds versus effective work <span class="math"><i>W</i></span>.</strong> Counting newly generated tokens collapses stalled single sessions and stall-refreshed runs onto one power law whose early fit forecasts unseen refreshes 8&times; ahead within ~1%. Switch to <span class="math"><i>W</i></span>, toggle <code>Log-log</code>, and hover to inspect cycles and forecast error.
+        </figcaption>
+      </figure>
+
+      <div class="col prose">
+        <p>
+          Because both schedules ride one curve, a fit to stopped single sessions alone forecasts unseen refreshed runs 8&times; ahead on Haiku and 5.5&times; ahead on Sonnet within ~1%. On Telemetry compression, Haiku&rsquo;s fitted floor lands 2% above the task&rsquo;s analytical coding reference.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: REACH ==================== -->
+    <section class="sec" aria-labelledby="h-reach">
+      <div class="col prose">
+        <h2 id="h-reach">Why runs stall, and why most harness tricks do nothing</h2>
+        <p>
+          In practice, stalls are hard to prevent ahead of time; branching competing fixes from identical stalled commits isolates which factor vanished.
+        </p>
+      </div>
+
+      <aside class="law-block col" aria-label="Law 2: Reach — Breakthrough Factorization">
+        <div class="law-kicker">Law 2 &middot; Reach &mdash; Breakthrough Factorization</div>
+        <div class="law-eq math-display law-eq-factor">
+          <span class="eq-term">P(breakthrough)</span> &thinsp;=&thinsp; <span class="eq-term">P(attempt)</span> <span class="eq-term">&middot;&thinsp; P(propose &thinsp;|&thinsp; attempt)</span> <span class="eq-term">&middot;&thinsp; P(execute &thinsp;|&thinsp; propose)</span>
+        </div>
+        <p class="law-intuition">
+          The product is an identity; the empirical law is that each factor has its own causal lever, and levers do not substitute.
+        </p>
+        <details class="law-derive">
+          <summary>How we test it &middot; 3&times;3 floor &times; lever matrix</summary>
+          <div class="law-derive-body">
+            <div class="compare-table-wrap">
+              <table class="editorial-table matrix-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Stall floor (vanishing factor)</th>
+                    <th scope="col">Clean refresh</th>
+                    <th scope="col">Outside review</th>
+                    <th scope="col">Shell or stronger model</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Session floor <span class="tbl-sub"><span class="math">P(attempt) &rarr; 0</span></span></th>
+                    <td class="m-hit">&check; +40.6 cyc (16/16)</td>
+                    <td class="m-miss">&times; Hints only: 1/8 cross edge</td>
+                    <td class="m-miss">&mdash; Nested (resets session)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Idea floor <span class="tbl-sub"><span class="math">P(propose | attempt) &rarr; 0</span></span></th>
+                    <td class="m-miss">&times; 0/8 cross (+64.5 B r30)</td>
+                    <td class="m-hit">&check; +326&ndash;452 B (8/8 beat placebo; 6/8&ndash;7/8 enter basin)</td>
+                    <td class="m-miss">&mdash; Not execution-limited (16/16 implement)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Execution floor <span class="tbl-sub"><span class="math">P(execute | propose) &rarr; 0</span></span></th>
+                    <td class="m-miss">&times; +0.1 cyc (flat)</td>
+                    <td class="m-miss">&times; +2.9&ndash;3.8 cyc vs. placebo (n.s.)</td>
+                    <td class="m-hit">&check; Opus +31.6 cyc (8/8); Shell +5.4; +hints +12.8</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="matrix-note">
+              Paired branches start from identical stalled commits on disk, holding code and notes fixed while varying one intervention. Full proofs and sign-flip tests appear in Section 2.2 and Section 5 of the <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Technical Report (PDF)</a>.
+            </p>
+          </div>
+        </details>
+      </aside>
+
+      <div class="floor-blocks">
+        <div class="floor-block is-session">
+          <p>
+            <strong>Session floor (the agent stops trying).</strong> Long losing streaks convince an unbroken chat session to stop attempting substantive edits, even when its context window is nowhere near full. Worn conversation history, not raw token length, causes the halt, so faithful compaction summaries bring the stall right back while a clean context refresh revives progress.
+          </p>
+        </div>
+
+        <div class="floor-block is-idea">
+          <p>
+            <strong>Idea floor (the agent tweaks the wrong design).</strong> On Telemetry compression, the biggest win is <em>device-free coding</em>: dropping the device ID because each sensor&rsquo;s schedule implies it. The 10-run unaided refreshed mean sits 6% above the 6,397 B analytical coding reference (well short of the 2% fitted asymptote) because local diffing anchors runs in the wrong layout, even though Haiku implements the idea cleanly once one standalone whole-program review steps outside the edit loop.
+          </p>
+        </div>
+
+        <div class="floor-block is-exec">
+          <p>
+            <strong>Execution floor (the agent knows the idea, cannot land it).</strong> At Haiku&rsquo;s best VLIW commits, the model already proposes nearly every optimization family Opus uses, yet coupled multi-part refactors fail inside a file-edit-only loop. Refreshes, hints, and reviews all stall until a live shell or a stronger model restores execution.
+          </p>
         </div>
       </div>
-      <div class="plate-body" id="topoSvgHost"></div>
-    </div>
-    <figcaption>
-      <strong>Figure 7.</strong> Sharing verified commits inside 10-agent teams crosses single-run bottlenecks, and 10 separate teams preserve diversity across competing approaches.
-    </figcaption>
-  </figure>
 
-  <div class="col prose sub-block">
-    <p>
-      The same dynamics appear on 20 <strong>48-hour H100 scientific benchmarks</strong> (<em>FrontierAI4S</em>). On Claude Fable 5.2, a power law fitted to hours 1&ndash;12 forecasts 48-hour held-out scores with <strong>4&times; lower error</strong> than log-linear extrapolation. Under flat quarterly API spend, held-out gain per dollar drops <strong>20&times;</strong> from Q1 to Q4.
-    </p>
-    <p>
-      <a href="https://www.anthropic.com/institute/scaling-agents" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s agent teams</a> report (Dec 2026) shows the same split: teams of 10, 30, and 100 agents align on cumulative output tokens, and 100 agents reach 95% of the final score about <strong>10&times; faster</strong> for 1.14&times; the tokens. Larger teams buy speed within a fixed capability boundary; floor-clearing levers and stronger models shift the boundary itself.
-    </p>
-  </div>
-</section>
+      <figure class="fig-block med" id="reachExplorer">
+        <div class="interactive-card">
+          <div class="interactive-head">
+            <div>
+              <div class="plate-title">Paired-branch controls across all three floors</div>
+              <p class="plate-sub" id="reachSub">VLIW round-60 stalls (16 paired starts) &middot; % of clean-refresh recovery (&plusmn;SE)</p>
+            </div>
+            <div class="seg" role="tablist" aria-label="Stall floor controls">
+              <button type="button" role="tab" class="reach-tab-btn" data-tab="session" aria-selected="true" aria-pressed="true">Session wear</button>
+              <button type="button" role="tab" class="reach-tab-btn" data-tab="idea" aria-selected="false" aria-pressed="false">Idea anchoring</button>
+              <button type="button" role="tab" class="reach-tab-btn" data-tab="execution" aria-selected="false" aria-pressed="false">Execution floor</button>
+            </div>
+          </div>
+          <div class="reach-body" id="reachBody"></div>
+        </div>
+        <figcaption>
+          <strong>Figure 3a. Paired causal controls across all three floors.</strong> Each ceiling yields only to its matched lever (teal); partial degradation is amber and null arms are grey. Switch tabs and hover any row to inspect exact effect sizes and paired trajectories.
+        </figcaption>
+      </figure>
 
-<!-- ==================== SECTION 5: PLAYBOOK & CITATION ==================== -->
-<section class="sec" id="sec-playbook" aria-labelledby="h-rules">
-  <div class="col prose">
-    <span class="sec-num">05</span>
-    <h2 id="h-rules">Two habits that apply before a stall</h2>
-    <p>
-      The <a href="#diag-heading">diagnostic guide</a> maps each stall to its fix. Two measurement habits decide whether a stall is visible at all:
-    </p>
+      <figure class="fig-block med" id="ideaMapInteractive">
+        <div class="interactive-card">
+          <div class="interactive-head">
+            <div>
+              <div class="plate-title">Breaking idea anchoring in program space</div>
+              <p class="plate-sub" id="ideaMapSub">988 Telemetry compressors (PCA: 18.7% &amp; 9.9% variance) &middot; 8 paired stalled starts over 15 fresh rounds</p>
+            </div>
+            <div class="seg" role="group" aria-label="Telemetry code-space trajectory arm">
+              <button type="button" class="idea-arm-btn" data-arm="unaided" aria-pressed="false">Unaided session (30 rds)</button>
+              <button type="button" class="idea-arm-btn" data-arm="placebo" aria-pressed="false">Placebo (0/8)</button>
+              <button type="button" class="idea-arm-btn" data-arm="haiku" aria-pressed="true">Haiku review (6/8)</button>
+              <button type="button" class="idea-arm-btn" data-arm="opus" aria-pressed="false">Opus review (7/8)</button>
+            </div>
+          </div>
+          <div class="interactive-body" id="ideaMapHost"></div>
+          <div class="idea-ctrl-bar">
+            <div class="idea-ctrl-top">
+              <button type="button" class="idea-play-btn" id="ideaPlayBtn" aria-label="Replay trajectory animation">&#9654; Replay 0&rarr;15</button>
+              <label class="slider-label" for="ideaRoundSlider" id="ideaRoundLabel">Round 15 / 15</label>
+              <input class="slider-input" id="ideaRoundSlider" type="range" min="0" max="15" step="1" value="15" aria-label="Telemetry round number">
+            </div>
+            <div class="idea-ctrl-meta">
+              <div class="slider-metrics" id="ideaMapMetrics" aria-live="polite"></div>
+              <a class="reach-link" id="ideaViewerLink" href="trajectories/index.html?run=tel-tr-14&round=2">Inspect Round-2 Python diff (+143/&minus;165 lines) &rarr;</a>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>Figure 3b. Basin jumps across Telemetry program space.</strong> Standalone review moves 6/8 Haiku and 7/8 Opus starts out of <em>Row-by-row</em> into <em>Device-free</em> (<code>tr-14</code> drops 295.6 B in Round 2 by replacing per-record device IDs with a per-device queue), whereas Placebo stays trapped (0/8). Scrub rounds, switch arms, or open the live Python diff.
+        </figcaption>
+      </figure>
 
-    <ol class="rules-list">
-      <li>
-        <div><strong>Count generated tokens, not rounds or billed tokens.</strong> A flattening generated-token curve is the first sign of session wear.</div>
-      </li>
-      <li>
-        <div><strong>Check the verifier&rsquo;s noise before trusting keep-best.</strong> Average over seeds, accept only gains above 2&sigma;, and confirm records on held-out inputs.</div>
-      </li>
-    </ol>
-  </div>
-
-  <div class="col prose" id="cite" style="margin-top:3rem">
-    <span class="label">Open Data &amp; Citation</span>
-    <h2 style="margin-top:0.35rem">Artifacts and BibTeX</h2>
-    <p>
-      Figures 1&ndash;5 and the <a href="./trajectories/index.html">Trajectory Viewer</a> are built from our released corpus (<a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">MasterZhou/autoresearch-scaling</a>: 1,473 runs, 52,875 experiments, scrubbed transcripts, and best code). Figures 6&ndash;7 and the 48-hour summary come from external public-benchmark runs (&sect;7 and Appendix G of the paper).
-    </p>
-
-    <div class="bib-card">
-      <div class="bib-head">
-        <span class="label">BibTeX</span>
-        <button class="copy-btn" type="button" id="copyBib">Copy BibTeX</button>
+      <div class="null-callout" role="note" aria-label="Seven null harness controls">
+        <div class="null-callout-head">What did not help: seven harness controls</div>
+        <p>
+          <strong>Seven controls that touch none of the three bottlenecks were all null:</strong> in-session verdict audits (with 5&times; thinking), fuller persistent notes, score-calibration prompts, automatic branch merging, region division of labor, alternate sync cadences, and centralized AHC014 coordination. None cleared paired significance once run-to-run variance was controlled.
+        </p>
       </div>
+    </section>
+
+    <!-- ==================== SECTION 4: WIDTH ==================== -->
+    <section class="sec" aria-labelledby="h-width">
+      <div class="col prose">
+        <h2 id="h-width">Why parallel solo runs hit a wall, and why central managers lose</h2>
+        <p>
+          Single-turn test-time scaling (<code>pass@k</code> or majority voting) draws independent answers to a static prompt. Scientific discovery is an <strong>extreme-value (Best-of-<i>N</i>) problem</strong>: only the single best verified artifact counts, whether from one run, <em>N</em> parallel runs, or a team, and each run builds statefully on its own prior commits.
+        </p>
+        <p>
+          Because isolated runs cannot share discoveries, <em>N</em> independent agents cannot pass what one fixed-budget run can reach: a <strong>hard edge</strong> <span class="math"><i>L</i><sub>edge</sub></span>. Extreme value theory predicts independent runs close that gap only as <span class="math"><i>N</i><sup>&minus;&alpha;<sub><i>N</i></sub></sup></span> (<span class="math">1/<i>N</i></span> on VLIW; <span class="math"><i>N</i><sup>&minus;0.75</sup></span> on <code>kda</code>), so doubling agents buys a rapidly shrinking margin. On VLIW, independent Haiku runs hit that wall (moving under 0.2% even at 4&times; the length) over one missing idea: keeping the top four tree levels in registers (<code>depth-4 select</code>), used by every kernel that beat it.
+        </p>
+      </div>
+
+      <aside class="law-block col" aria-label="Law 3: Width — Hard-Edge Parallel Scaling">
+        <div class="law-kicker">Law 3 &middot; Width &mdash; Hard-Edge Parallel Scaling</div>
+        <div class="law-eq math-display">
+          E[best of <i>N</i>] &thinsp;&approx;&thinsp; <i>L</i><sub>edge</sub> &thinsp;+&thinsp; <i>c</i><sub><i>N</i></sub>&thinsp;<i>N</i><sup>&minus;&alpha;<sub><i>N</i></sub></sup>
+          <span class="law-eq-cond">(for a loss; for throughput, <i>L</i><sub>edge</sub> &minus; <i>c</i><sub><i>N</i></sub>&thinsp;<i>N</i><sup>&minus;&alpha;<sub><i>N</i></sub></sup>)</span>
+        </div>
+        <p class="law-intuition">
+          Scientific discovery keeps only the single best artifact (extreme-value selection): independent runs cannot cross a single-run wall <span class="math"><i>L</i><sub>edge</sub></span>, whereas peer sharing carries breakthroughs past it.
+        </p>
+        <details class="law-derive">
+          <summary>Derivation &amp; extreme-value regimes</summary>
+          <div class="law-derive-body">
+            <ul>
+              <li>For i.i.d. fixed-budget runs (<span class="math"><i>F</i><sub><i>S</i></sub></span>) with a continuous, regularly varying bounded lower tail, finite mean, and no point mass at <span class="math"><i>L</i><sub>edge</sub></span> (Weibull domain), the remaining gap closes as <span class="math"><i>N</i><sup>&minus;&alpha;<sub><i>N</i></sub></sup></span> with <span class="math">&alpha;<sub><i>N</i></sub> = 1/<i>k</i></span>. A discrete atom of mass <span class="math"><i>p</i> &gt; 0</span> at the edge instead decays as <span class="math">(1 &minus; <i>p</i>)<sup><i>N</i></sup></span>, so integer-cycle <span class="math">1/<i>N</i></span> is a finite-budget continuous approximation (VLIW empirical free fit <span class="math">&alpha;<sub><i>N</i></sub> = 0.99</span>; H100 <code>kda</code> <span class="math">&alpha;<sub><i>N</i></sub> = 0.75</span>).</li>
+              <li>Exponential-type tails (Gumbel domain) climb as <span class="math">ln&thinsp;<i>N</i></span>. A Gaussian baseline, plotted using the finite-<span class="math"><i>N</i></span> expected normal maximum <span class="math">&mu; + &sigma;&thinsp;E[max<sub><i>i</i>&le;<i>N</i></sub>&thinsp;<i>Z</i><sub><i>i</i></sub>]</span> (asymptotically <span class="math">&mu; + &sigma;&radic;(2&thinsp;ln&thinsp;<i>N</i>)</span>), misses in both directions: <span class="math">+31%</span> over Qwen&rsquo;s hard wall and <span class="math">&minus;10%</span> under DeepSeek&rsquo;s climb. Full derivations appear in Section 2.3 and Section 6 of the <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Technical Report (PDF)</a>.</li>
+            </ul>
+          </div>
+        </details>
+      </aside>
+
+      <div class="col prose">
+        <p>
+          The same wall appeared on the H100 attention kernel <code>kda</code> in Wang et al. (2026). Zero of Qwen3.8&rsquo;s top ten solo snapshots found a two-pass <em>segmented scan</em>, so 100 solo agents piled up at 11.83 ops/ms. Grouping them into <strong>10&times;10 code-sharing teams</strong> found it and reached 16.54 ops/ms (+40% over best-of-100 solo; even a 100&times;1 shared forum crossed the wall at 15.25). DeepSeek-V4.1 found segmented scan unaided in 10/10 top solo snapshots and showed no saturation through <i>N</i> = 96 (like Haiku on AHC014). Every edge we inspected in code reduced to one missing idea.
+        </p>
+      </div>
+
+      <figure class="fig-block med" id="widthInteractive">
+        <div class="interactive-card">
+          <div class="interactive-head">
+            <div>
+              <div class="plate-title" id="widthTitle">Independent agents hit a wall; sharing teams cross it</div>
+              <p class="plate-sub" id="widthSub">H100 GPU attention kernel <code>kda</code> (Qwen3.8-27B, Wang et al. 2026) &middot; higher is better</p>
+            </div>
+            <div class="seg" role="group" aria-label="Kernel regime comparison">
+              <button type="button" class="width-regime-btn" data-regime="qwen" aria-pressed="true">Hard wall: Qwen3.8 (kda)</button>
+              <button type="button" class="width-regime-btn" data-regime="deepseek" aria-pressed="false">No saturation: DeepSeek-V4.1 (kda)</button>
+            </div>
+          </div>
+          <div class="interactive-body" id="widthChartHost"></div>
+          <div class="slider-bar">
+            <div class="slider-top">
+              <label class="slider-label" for="widthSlider" id="widthReadout">N = 16</label>
+              <input class="slider-input" id="widthSlider" type="range" min="0" max="13" step="1" value="7" aria-label="Number of independent parallel agents N" aria-valuetext="N = 16 parallel agents">
+            </div>
+            <div class="slider-metrics" id="widthMetrics" aria-live="polite"></div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>Figure 4. Hard edge versus unsaturated climb under parallel width.</strong> On Qwen3.8 <code>kda</code>, solo runs stall near 11.83 ops/ms while a Gaussian baseline overshoots by +31% and 10&times;10 peer sharing teams jump +40% past the wall. Switch to DeepSeek-V4.1 (no saturation observed through <i>N</i> = 96; teams still add +34%) and drag <i>N</i> to inspect.
+        </figcaption>
+      </figure>
+
+      <div class="col prose">
+        <p>
+          Peer commit sharing turns passive Best-of-<i>N</i> into a relay where one breakthrough becomes everyone&rsquo;s starting point. Across four ~100-agent benchmarks, 10&times;10 sharing teams won 4/4, centralized managers lost 4/4 to solo (one planner pins the team to one aging session), and giant 100-agent forums lost 4/4 to small teams (sharing everything herds peers into one shallow basin). On dollars, parallel width loses fast: one Sonnet run beat best-of-16 Haiku at 9&times; lower cost, while refreshes or outside reviews crossed edges directly.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: EXTERNAL VALIDATION ==================== -->
+    <section class="sec" aria-labelledby="h-external">
+      <div class="col prose">
+        <h2 id="h-external">What holds outside our harness</h2>
+        <p>
+          In <strong>Wang et al. (2026)</strong>, twelve full-shell benchmarks across four unseen models reproduce both turn-by-turn output collapse and hard-edge parallel ceilings. Fitting our bounded edge curve on 16 pilot agents halves forecasting error on 80&ndash;90 unseen agents compared with Gaussian and log-linear baselines, and fixed <span class="math">1/<i>N</i></span> scaling beats simply carrying forward the pilot best on 17 of 18 tasks once batch-to-batch drift is removed.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn2" data-sn="sn2" title="Toggle margin note 2">2</button><span class="sidenote" id="sn2" role="note"><span class="sn-num">2</span> <code>junlinw/autoresearch-solo-vs-forum</code>: 14,325 runs across Qwen3.8, DeepSeek-V4.1, GLM-5.2, and GPT-5.6-sol. Output collapsed 21&times;&ndash;79&times; by turn 8 across 2,167 CLI trials. Across 18 disjoint cells (10 steep edges), bounded median error is 19.0% vs. 33.2% Gaussian, 37.4% log-linear, and 17.6% raw carry-forward.</span>
+        </p>
+        <p>
+          On <strong>OpenSSI FrontierAI4S v0.1</strong>, twenty 48-hour H100 AI-for-Science tasks confirm our diminishing-return and discrete-leap dynamics in wall-clock hours (public logs omit generated tokens). Twelve-hour power-law extrapolations cut 48-hour error 4&times; over log-linear on Claude Fable 5.2, while GPT-6 Astra&rsquo;s slower aggregate climb stays closer to log-linear; across both models, gain per dollar drops 20&times; from first to last quarter and one or two leaps drive most progress.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn3" data-sn="sn3" title="Toggle margin note 3">3</button><span class="sidenote" id="sn3" role="note"><span class="sn-num">3</span> 40 full 48-hour H100 runs (20 Claude Fable 5.2, 20 GPT-6 Astra) under flat spend. On Astra&rsquo;s 20-task mean, shallow log-linear beats free power-law 3.8&times;; top 1&ndash;2 leaps supply 56&ndash;77% of positive jump gains (the sum of discrete score jumps).</span>
+        </p>
+        <p>
+          <a href="https://www.anthropic.com/institute/scaling-agents" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s December 2026 production agent-teams report</a> shows the same qualitative pattern at industrial scale. Across their evaluations, larger teams compress wall-clock time along task-dependent power laws, and on their 10- versus 100-agent benchmark, 100 agents reach 95% of a 10-agent team&rsquo;s score roughly 10&times; faster using 1.14&times; the output tokens. Yet upgrading the base model still beats scaling team size: wider teams buy speed within a model&rsquo;s capability boundary, whereas moving that boundary takes reach levers or a stronger model.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn4" data-sn="sn4" title="Toggle margin note 4">4</button><span class="sidenote" id="sn4" role="note"><span class="sn-num">4</span> Anthropic fits task-dependent time-to-target exponents &lambda; &isin; [0.38, 0.91] (plus a serial-offset model) across 14 internal evaluations, and reports 1&times; Opus 5.5 reaching 1.9&times; training-step speedup vs. 1.4&times; for 4&times; Opus 5. Separately, our small sharing teams cross single-run idea edges (<i>L</i><sub>edge</sub>) within a base model rather than lowering its execution floor (<i>L</i><sup>&#x2217;</sup><sub>&pi;</sub>).</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 6: TERRAINS & PLAYBOOK ==================== -->
+    <section class="sec" aria-labelledby="h-terrain">
+      <div class="col prose">
+        <h2 id="h-terrain">Three terrains and a five-rule playbook</h2>
+        <p>
+          Together, depth, reach, width, and verifier noise map most research problems onto one of three terrains, splitting practical decisions by dollar budget, wall-clock deadline, and verifier noise.
+        </p>
+      </div>
+
+      <figure class="fig-block wide is-finale" id="terrainInteractive">
+        <div class="terrain-card">
+          <div class="terrain-panels" id="terrainPanels">
+            <button type="button" class="terrain-panel is-active" data-terrain="smooth" aria-label="Select panel a: Smooth cumulative">
+              <div class="tp-head"><span class="t-key">a</span> Smooth cumulative</div>
+              <svg id="terrainSvgSmooth" class="tp-svg" viewBox="0 0 280 184" aria-hidden="true"></svg>
+            </button>
+            <button type="button" class="terrain-panel" data-terrain="discrete" aria-label="Select panel b: Discrete breakthroughs">
+              <div class="tp-head"><span class="t-key">b</span> Discrete breakthroughs</div>
+              <svg id="terrainSvgDiscrete" class="tp-svg" viewBox="0 0 280 184" aria-hidden="true"></svg>
+            </button>
+            <button type="button" class="terrain-panel" data-terrain="rugged" aria-label="Select panel c: Rugged multi-basin">
+              <div class="tp-head"><span class="t-key">c</span> Rugged multi-basin</div>
+              <svg id="terrainSvgRugged" class="tp-svg" viewBox="0 0 280 184" aria-hidden="true"></svg>
+            </button>
+          </div>
+          <div class="terrain-diag">
+            <div class="terrain-diag-head">
+              <div class="terrain-diag-left">
+                <span class="terrain-diag-kicker">When you hit this terrain</span>
+                <button type="button" class="idea-play-btn terrain-anim-btn" id="terrainAnimBtn" aria-label="Pause terrain animations">&#10074;&#10074; Pause</button>
+              </div>
+              <div class="terrain-seg" role="tablist" aria-label="Optimization terrain diagnostic">
+                <button type="button" role="tab" class="terrain-btn" data-terrain="smooth" aria-selected="true" aria-pressed="true"><span class="t-key">a</span> Smooth cumulative</button>
+                <button type="button" role="tab" class="terrain-btn" data-terrain="discrete" aria-selected="false" aria-pressed="false"><span class="t-key">b</span> Discrete breakthroughs</button>
+                <button type="button" role="tab" class="terrain-btn" data-terrain="rugged" aria-selected="false" aria-pressed="false"><span class="t-key">c</span> Rugged multi-basin</button>
+              </div>
+            </div>
+            <div class="terrain-anchor" id="terrainAnchor" aria-live="polite"></div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>Figure 5. Three optimization terrains.</strong> Serial depth compounds on smooth valleys (a), local edits bounce at <span class="math"><i>L</i><sub>edge</sub></span> until a reach lever leaps the ridge (b), and small sharing teams span rugged basins while giant forums collapse into one (c). Click any panel for its diagnostic anchor, or pause the motion.
+        </figcaption>
+      </figure>
+
+      <aside class="playbook-card col" aria-label="Practical playbook">
+        <div class="playbook-head">Practical Playbook &middot; Five Rules by Dollars, Wall-Clock, and Noise</div>
+        <ol class="playbook-list">
+          <li><strong>Meter effective work (<span class="math"><i>W</i></span>) &middot; Dollars.</strong> Track cumulative newly generated thinking and code tokens rather than rounds or cached prompt reads.</li>
+          <li><strong>Refresh only on stalls &middot; Dollars.</strong> Clear worn chat while keeping saved code and notes on disk (up to 2&times; fewer generated tokens than every-round resets; avoid <code>/compact</code> summaries).</li>
+          <li><strong>Review from outside when refreshes flatten &middot; Dollars &amp; reach.</strong> Run one standalone whole-program review outside the edit loop to break design anchoring before spending on wider parallelism.</li>
+          <li><strong>Upgrade tools or model when execution blocks &middot; Dollars &amp; reach.</strong> Restore a live shell or step up in model tier once the agent knows the idea but multi-part refactors fail to land.</li>
+          <li><strong>Use small sharing teams for speed, and guard against noisy verifiers &middot; Wall-clock &amp; noise.</strong> On rugged multi-basin problems, run 10&times;10 peer sharing teams rather than central managers or giant forums. Under noisy verifiers (where training-scale injected noise reverts 85% of true late VLIW records), average across seeds or re-evaluate the incumbent alongside each candidate before accepting a new best (predicted by our winner&rsquo;s-curse analysis; not yet empirically tested).</li>
+        </ol>
+      </aside>
+
+      <div class="col prose">
+        <p>
+          Session wear and execution floors should recede as training and tools improve, but idea floors are structural to large program spaces. Because discovery keeps only the single best commit, post-training should optimize proposal diversity and tails, not just safer average edits.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== ARTIFACTS & BIBTEX ==================== -->
+    <section class="closing-meta col" aria-label="Artifacts and citation">
+      <div class="traj-banner">
+        <div class="traj-banner-copy">
+          <span class="label">Interactive Explorer</span>
+          <h3>Step through 16 curated runs &amp; Python diffs</h3>
+          <p>
+            Inspect synchronized score curves, round-by-round Telemetry Python diffs (including the single-round review leap), and VLIW &amp; AHC014 round summaries, excerpts, and token logs.
+          </p>
+        </div>
+        <a class="pill-btn is-primary" href="trajectories/index.html">Open Trajectory Viewer &rarr;</a>
+      </div>
+
+      <p class="artifact-strip">
+        Read the full <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Technical Report (PDF)</a> for every control and statistical test. The harness, Telemetry generator, prompts, and figure scripts are on <a href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">GitHub</a> (permanent archive <a href="https://doi.org/10.5281/zenodo.25282241" target="_blank" rel="noopener noreferrer">Zenodo DOI</a>), and unabridged run transcripts, best code, and sealed test suites are archived on <a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">Hugging Face</a>.
+      </p>
+
+      <div class="bib-card" id="cite">
+        <div class="bib-head">
+          <span class="label">BibTeX</span>
+          <button class="copy-btn" type="button" id="copyBib">Copy BibTeX</button>
+        </div>
 <pre id="bibText">@techreport{zhou2026autoresearchscaling,
   author      = {Zhou, Yufa and Zhang, Zeyi and Chen, Hao Mark and Li, Yu and
                  Shi, Zhiyi and Chan, Kwan Kin and Mao, Yu and Zhang, Anru R.},
@@ -579,27 +746,31 @@
   type        = {Technical Report},
   year        = {2026},
   month       = dec,
+  doi         = {10.5281/zenodo.25282241},
   url         = {https://nonlinearity.net/autoresearch-scaling}
 }</pre>
-    </div>
-  </div>
-</section>
+      </div>
+    </section>
 
+  </article>
 </main>
 
 <footer class="foot">
   <div class="foot-inner">
-    <span><a href="../">Nonlinearity</a> &middot; Scaling Laws for Autoresearch Agents</span>
+    <span><a href="https://nonlinearity.net/">Nonlinearity</a> &middot; Scaling Laws for Autoresearch Agents</span>
     <div class="foot-links">
-      <a href="../">nonlinearity.net</a>
-      <a href="./trajectories/index.html">Trajectories</a>
+      <a href="index.html" aria-current="page">Essay</a>
+      <a href="trajectories/index.html">Trajectories</a>
+      <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Paper (PDF)</a>
       <a href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">GitHub</a>
       <a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">Hugging Face</a>
+      <a href="https://doi.org/10.5281/zenodo.25282241" target="_blank" rel="noopener noreferrer">Zenodo DOI</a>
     </div>
   </div>
 </footer>
 
-<script src="data/story-data.js?v=20261216e"></script>
-<script src="assets/essay.js?v=20261216e"></script>
+<script src="data/story-data.js?v=20261216v15"></script>
+<script src="data/idea-map-data.js?v=20261216v15"></script>
+<script src="assets/v2-interactive.js?v=20261216v15"></script>
 </body>
 </html>

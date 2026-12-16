@@ -1,9 +1,11 @@
 /* ==========================================================================
-   Nonlinearity Autoresearch Trajectory & Code Diff Viewer
-   Supports URL deep-linking (?run=<id>&round=<n>), Linear & Log-Log score
-   scaling, Rounds & Generated Tokens W axes, thinking/session-age telemetry,
-   exact LCS Unified/Split Python diffs, smart jump to first code hunk,
-   and local JSON inspection.
+   Nonlinearity Trajectory Viewer — Serene Code-Evolution Explorer
+   - 4 curated story cards + compact "All 16 runs" selector + 1-line summary
+   - ONE crisp full-width score chart (adaptive Rounds|W, Linear|Log-log with
+     clean r0 outlier clipping on both Rounds and W)
+   - 2-column independent-scroll explorer (git-log round list + full round
+     note + adaptive Code diff / Reasoning & log / Metrics inspector)
+   - Zero outer-page scroll hijack, clean Markdown rendering, exact LCS diff
    ========================================================================== */
 (function () {
   "use strict";
@@ -22,25 +24,6 @@
       .replace(/"/g, "&quot;");
   }
 
-  function prettyModel(slug) {
-    if (!slug) return "";
-    var map = {
-      "claude-haiku-5-5": "Claude Haiku 5.5",
-      "claude-sonnet-5-5": "Claude Sonnet 5.5",
-      "claude-opus-5-5": "Claude Opus 5.5",
-      "gpt-6.1-terra": "GPT-6.1 Terra",
-      "gpt-6.2-sol": "GPT-6.2 Sol",
-      "gpt-6.1-sol": "GPT-6.1 Sol",
-    };
-    return map[slug] || slug;
-  }
-
-  function displayCodeFile(run) {
-    var f = (run && run.code_file) || "solution.py";
-    if (f === "codec.py") return "solver.py (codec)";
-    return f;
-  }
-
   function svgEl(tag, attrs, parent, text) {
     var node = document.createElementNS(NS, tag);
     if (attrs) {
@@ -53,6 +36,89 @@
     if (text !== undefined) node.textContent = String(text);
     if (parent) parent.appendChild(node);
     return node;
+  }
+
+  function prettyModel(slug) {
+    if (!slug) return "";
+    var map = {
+      "claude-haiku-5-5": "Claude Haiku 5.5",
+      "claude-sonnet-5-5": "Claude Sonnet 5.5",
+      "claude-opus-5-5": "Claude Opus 5.5",
+      "claude-opus-5-5 review + haiku-5-5": "Opus 5.5 review + Haiku 5.5",
+      "gpt-6.1-terra": "GPT-6.1 Terra",
+      "gpt-6.2-sol": "GPT-6.2 Sol",
+      "gpt-6.1-sol": "GPT-6.1 Sol",
+    };
+    return map[slug] || slug;
+  }
+
+  function prettyBasin(b) {
+    if (!b) return "";
+    var map = {
+      devfree: "Device-free",
+      rank: "Row-by-row",
+      bitmix: "Bit-mixer",
+    };
+    return map[b] || b;
+  }
+
+  function prettyScoreKey(key, axisMode) {
+    if (!key || key === "mean_score") return axisMode ? "Score" : "score";
+    if (key === "cycles") return axisMode ? "Cycles" : "cycles";
+    if (key === "bytes/log") return "bytes/log";
+    return key;
+  }
+
+  function prettyRunUnit(run, axisMode) {
+    if (run && run.score_unit_note) {
+      var u = String(run.score_unit_note);
+      return axisMode ? (u.charAt(0).toUpperCase() + u.slice(1)) : u;
+    }
+    return prettyScoreKey(run && run.score_key, axisMode);
+  }
+
+  function getFloorLabel(run) {
+    return (run && run.floor_label) ? String(run.floor_label) : "Agent floor";
+  }
+
+  function fmtAxisTick(v, step, isLog) {
+    if (v === null || v === undefined || !Number.isFinite(v)) return "";
+    var a = Math.abs(v);
+    if (isLog) {
+      if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "M";
+      if (a >= 1e4) return (v / 1e3).toFixed(0) + "k";
+      if (a >= 1e3) return (v / 1e3).toFixed(1) + "k";
+      if (a >= 10) return String(Math.round(v));
+      if (a >= 1) return v.toFixed(1);
+      return v.toFixed(2);
+    }
+    var st = (step && Number.isFinite(step) && step > 0) ? step : a;
+    if (a >= 1e6 || (a >= 5e5 && st >= 1e5)) {
+      var decM = st < 1e4 ? 3 : (st < 1e5 || (st < 1e6 && Math.abs(st % 1e5) > 1e-6)) ? 2 : st < 1e6 ? 1 : 0;
+      return (v / 1e6).toFixed(decM) + "M";
+    }
+    if (a >= 1e5) {
+      var decK = st < 100 ? 2 : st < 1000 ? 1 : 0;
+      return (v / 1e3).toFixed(decK) + "k";
+    }
+    if (a >= 1000) {
+      if (st < 1) return v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      return Math.round(v).toLocaleString("en-US");
+    }
+    if (st < 0.05) return v.toFixed(3);
+    if (st < 0.5) return v.toFixed(2);
+    if (st < 5) return v.toFixed(1);
+    return String(Math.round(v));
+  }
+
+  function sanitizePath(p) {
+    if (!p) return "";
+    var s = String(p);
+    var mem = s.match(/\/memory\/([^/]+)$/);
+    if (mem) return "memory/" + mem[1];
+    s = s.replace(/^\/tmp\/[^/]+\/projects\/[^/]+\//, "");
+    s = s.replace(/^candidates\/\d+\//, "");
+    return s;
   }
 
   function fmtNum(v, dec) {
@@ -115,43 +181,186 @@
         if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v);
       }
     }
-    if (out.length < 2) return [lo, hi];
-    return out;
+    return out.length >= 2 ? out : [lo, hi];
   }
 
   /* ------------------------------------------------------------------------
-     Shared Theme Toggle (Identical nl-theme Key)
+     Shared Light / Dark Theme Toggle (Light Default, Synced nl-theme)
      ------------------------------------------------------------------------ */
   function initTheme() {
     var root = document.documentElement;
     var btn = $("themeBtn");
     var tc = $("themeColor");
-    var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
     if (!btn) return;
-    function sysDark() { return !!(mq && mq.matches); }
-    function cur() {
-      var t = root.getAttribute("data-theme");
-      return t === "dark" || t === "light" ? t : (sysDark() ? "dark" : "light");
-    }
+    function isDark() { return root.getAttribute("data-theme") === "dark"; }
     function sync() {
-      var c = cur();
-      var lbl = c === "dark" ? "Switch to light theme" : "Switch to dark theme";
+      var dark = isDark();
+      var lbl = dark ? "Switch to light theme" : "Switch to dark theme";
       btn.setAttribute("aria-label", lbl);
       btn.title = lbl;
-      if (tc) tc.content = c === "dark" ? "#0e1013" : "#f7f7f4";
+      if (tc) tc.content = dark ? "#0e1013" : "#f7f7f4";
     }
     sync();
     btn.addEventListener("click", function () {
-      var next = cur() === "dark" ? "light" : "dark";
+      var next = isDark() ? "light" : "dark";
       root.setAttribute("data-theme", next);
       try { localStorage.setItem("nl-theme", next); } catch (e) {}
       sync();
     });
-    if (mq && mq.addEventListener) mq.addEventListener("change", sync);
   }
 
   /* ------------------------------------------------------------------------
-     Floating Tooltip
+     Lightweight Markdown Renderer for Agent Logs (Clean, Safe, No Raw **)
+     ------------------------------------------------------------------------ */
+  function formatInlineMd(raw) {
+    var s = esc(raw);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return s;
+  }
+
+  function renderCleanMarkdown(text) {
+    if (!text) return "";
+    var lines = String(text).replace(/\r\n/g, "\n").split("\n");
+    var out = [];
+    var inList = false;
+    var para = [];
+
+    function flushPara() {
+      if (para.length) {
+        out.push("<p>" + formatInlineMd(para.join(" ")) + "</p>");
+        para = [];
+      }
+    }
+    function closeList() {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+    }
+
+    lines.forEach(function (ln) {
+      var trimmed = ln.trim();
+      if (!trimmed) {
+        flushPara();
+        closeList();
+        return;
+      }
+      if (/^---+$/.test(trimmed)) {
+        flushPara();
+        closeList();
+        out.push('<hr class="md-hr">');
+        return;
+      }
+      var h1 = trimmed.match(/^#\s+(.*)$/);
+      if (h1) {
+        flushPara();
+        closeList();
+        out.push('<h4 class="md-h1">' + formatInlineMd(h1[1]) + "</h4>");
+        return;
+      }
+      var h2 = trimmed.match(/^#{2,3}\s+(.*)$/);
+      if (h2) {
+        flushPara();
+        closeList();
+        out.push('<h5 class="md-h2">' + formatInlineMd(h2[1]) + "</h5>");
+        return;
+      }
+      var bullet = trimmed.match(/^[-*]\s+(.*)$/);
+      if (bullet) {
+        flushPara();
+        if (!inList) { out.push("<ul>"); inList = true; }
+        out.push("<li>" + formatInlineMd(bullet[1]) + "</li>");
+        return;
+      }
+      closeList();
+      para.push(trimmed);
+    });
+    flushPara();
+    closeList();
+    return '<div class="md-body">' + out.join("") + "</div>";
+  }
+
+  function getInterventionMeta(sp) {
+    if (!sp) return null;
+    var kind = sp.intervention_kind || (sp.review_injected ? "review" : null);
+    if (!kind) return null;
+    if (kind === "human_hint") {
+      return {
+        kind: "human_hint",
+        badge: "Hint injected",
+        pillCls: "is-hint",
+        tag: "HINT",
+        tagCls: "t-hint",
+        tabLabel: "Hint & log",
+        openBtn: "Read full hint",
+        refBtn: "Read Round-1 hint",
+        refLabel: "Built on Round 1\u2019s structural hint",
+        chartLabel: "hint",
+        chartColor: "var(--c-teal)",
+      };
+    }
+    if (kind === "placebo") {
+      return {
+        kind: "placebo",
+        badge: "Placebo prompt",
+        pillCls: "is-placebo",
+        tag: "PLACEBO",
+        tagCls: "t-placebo",
+        tabLabel: "Placebo prompt & log",
+        openBtn: "Read placebo prompt",
+        refBtn: "Read Round-1 placebo prompt",
+        refLabel: "Control arm: received a content-free placebo prompt in Round 1",
+        chartLabel: "placebo",
+        chartColor: "var(--muted)",
+      };
+    }
+    var isOpus = kind === "opus_review";
+    var isHaiku = kind === "haiku_review";
+    return {
+      kind: kind,
+      badge: "Review injected",
+      pillCls: "is-rev",
+      tag: "REVIEW",
+      tagCls: "t-rev",
+      tabLabel: "Review memo & log",
+      openBtn: "Read full review memo",
+      refBtn: "Read Round-1 review memo",
+      refLabel: isOpus
+        ? "Built on Round 1\u2019s standalone Opus review memo"
+        : isHaiku
+          ? "Built on Round 1\u2019s standalone Haiku review memo"
+          : "Built on Round 1\u2019s standalone review memo",
+      chartLabel: "review",
+      chartColor: "var(--c-purple)",
+    };
+  }
+
+  function extractMemoExcerpt(sp) {
+    if (!sp || !sp.intervention_text) return "";
+    var lines = String(sp.intervention_text).replace(/\r\n/g, "\n").split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(/^##\s+(.*)$/);
+      if (m) return "Top proposal: " + m[1].replace(/\*\*|`/g, "");
+    }
+    for (var j = 0; j < lines.length; j++) {
+      if (!lines[j].startsWith("#") && !lines[j].startsWith("A reviewer read your current code")) {
+        return lines[j].replace(/\*\*|`/g, "");
+      }
+    }
+    return lines[0] || "";
+  }
+
+  function findRunInterventionSpan(run) {
+    if (!run || !run.spans) return null;
+    for (var i = 0; i < run.spans.length; i++) {
+      if (run.spans[i].intervention_text) return run.spans[i];
+    }
+    return null;
+  }
+
+  /* ------------------------------------------------------------------------
+     Crisp Pointer Tooltip (Score Chart Only)
      ------------------------------------------------------------------------ */
   var tip = document.createElement("div");
   tip.className = "chart-tip";
@@ -162,18 +371,15 @@
     tip.innerHTML = html;
     tip.classList.add("is-open");
     var pad = 12;
-    var w = tip.offsetWidth || 220;
-    var h = tip.offsetHeight || 80;
+    var w = tip.offsetWidth || 180;
+    var h = tip.offsetHeight || 52;
     var x = evt.clientX + 14;
     var y = evt.clientY - 12;
     if (x + w + pad > window.innerWidth) x = evt.clientX - w - 14;
     if (y + h + pad > window.innerHeight) y = window.innerHeight - h - pad;
-    if (x < pad) x = pad;
-    if (y < pad) y = pad;
-    tip.style.left = x + "px";
-    tip.style.top = y + "px";
+    tip.style.left = Math.max(pad, x) + "px";
+    tip.style.top = Math.max(pad, y) + "px";
   }
-
   function hideTip() { tip.classList.remove("is-open"); }
 
   /* ------------------------------------------------------------------------
@@ -263,8 +469,7 @@
       ops.push({ type: "eq", oldLn: n - suf + s + 1, newLn: m - suf + s + 1, text: a[n - suf + s] });
     }
 
-    var changed = [];
-    var added = 0, removed = 0;
+    var changed = [], added = 0, removed = 0;
     for (var k = 0; k < ops.length; k++) {
       if (ops[k].type === "add") added++;
       if (ops[k].type === "del") removed++;
@@ -294,12 +499,10 @@
     if (!hunk || !hunk.ops || !hunk.ops.length) return false;
     var first = hunk.ops[0];
     if ((first.oldLn || 99) > 3 && (first.newLn || 99) > 3) return false;
-    var startsDoc = /^\s*("""|'''|#)/.test(first.text || "");
-    if (!startsDoc) return false;
-    var hasCodeStmt = hunk.ops.some(function (op) {
+    if (!/^\s*("""|'''|#)/.test(first.text || "")) return false;
+    return !hunk.ops.some(function (op) {
       return op.type !== "eq" && /^\s*(def\s+\w+\(|class\s+\w+|import\s+\w+|from\s+[\w.]+\s+import\s+)/.test(op.text);
     });
-    return !hasCodeStmt;
   }
 
   function pairSplit(ops) {
@@ -315,52 +518,76 @@
           else adds.push(ops[i]);
           i++;
         }
-        var max = Math.max(dels.length, adds.length);
-        for (var k = 0; k < max; k++) rows.push({ left: dels[k] || null, right: adds[k] || null });
+        var mx = Math.max(dels.length, adds.length);
+        for (var k = 0; k < mx; k++) rows.push({ left: dels[k] || null, right: adds[k] || null });
       }
     }
     return rows;
   }
 
   /* ------------------------------------------------------------------------
-     Viewer State & Data Loading
+     4 Curated Spotlight Stories + State Management
      ------------------------------------------------------------------------ */
-  var SHOWCASE = [
-    { id: "tel-tr-14", label: "Telemetry: review breakthrough" },
-    { id: "vliw-haiku-session", label: "VLIW: session stall" },
-    { id: "vliw-haiku-plateau", label: "VLIW: stall refreshes" },
-    { id: "ahc014-haiku-plateau", label: "AHC014: unblocked climb" },
+  var STORIES = [
+    {
+      id: "tel-tr-14",
+      title: "Telemetry Review Breakthrough",
+      kind: "Python diffs",
+      sub: "Same-model Haiku review jumps to device-free coding in Round 2 (6,929.5 \u2192 6,633.9 B; final 6,587.8 B).",
+    },
+    {
+      id: "vliw-haiku-session",
+      title: "VLIW Session Stall",
+      kind: "Token log",
+      sub: "Single Haiku session wears down and flattens at 1,180 cycles over 120 rounds.",
+    },
+    {
+      id: "vliw-haiku-plateau",
+      title: "VLIW Stall Refreshes",
+      kind: "Token log",
+      sub: "Clean refreshes on stall keep climbing across 220 rounds down to 1,014 cycles.",
+    },
+    {
+      id: "ahc014-haiku-plateau",
+      title: "AHC014 Unblocked Climb",
+      kind: "Token log",
+      sub: "No hard edge: steady climb from 613k to 1.12M score across 81 winning commits.",
+    },
   ];
 
   var cache = new Map();
   if (window.EMBEDDED_RUNS) {
-    Object.keys(window.EMBEDDED_RUNS).forEach(function (k) {
-      cache.set(k, window.EMBEDDED_RUNS[k]);
-    });
+    Object.keys(window.EMBEDDED_RUNS).forEach(function (k) { cache.set(k, window.EMBEDDED_RUNS[k]); });
   }
 
+  var EXCLUDED_RUNS = { "vliw-code-plateau": true, "vliw-code-single": true };
   var state = {
-    manifest: IDX.runs.slice(),
+    manifest: IDX.runs.filter(function (r) { return !EXCLUDED_RUNS[r.id]; }),
     runId: "tel-tr-14",
     run: null,
     round: 2,
-    axisX: "rounds",      // "rounds" | "w"
-    scale: "linear",      // "linear" | "loglog"
-    filter: "all",        // "all" | "best" | "refresh" | "stall"
-    tab: "diff",          // "diff" | "reasoning" | "telemetry"
-    diffMode: "unified",  // "unified" | "split"
-    diffBase: "prev",     // "prev" | "prev_best" | "baseline"
-    autoScrollCodeHunk: false,
+    axisX: "rounds",     // "rounds" | "w"
+    scale: "linear",     // "linear" | "loglog"
+    filter: "all",       // "all" | "best" | "refresh" | "stall"
+    tab: "diff",         // "diff" | "reasoning" | "telemetry"
+    diffMode: "unified", // "unified" | "split"
+    diffBase: "prev",    // "prev" | "prev_best" | "baseline"
   };
 
   function hasW(run) {
     return !!(run && run.spans && run.spans.some(function (s) { return s.cum_w != null && s.cum_w > 0; }));
   }
 
-  function getSpan(r) {
+  function hasMetrics(run) {
+    return !!(run && run.spans && run.spans.some(function (s) {
+      return (s.out != null && s.out > 0) || (s.thk != null && s.thk > 0) || s.usd != null || s.api != null;
+    }));
+  }
+
+  function getSpan(rNum) {
     if (!state.run || !state.run.spans) return null;
     for (var i = 0; i < state.run.spans.length; i++) {
-      if (state.run.spans[i].r === r) return state.run.spans[i];
+      if (state.run.spans[i].r === rNum) return state.run.spans[i];
     }
     return state.run.spans[0] || null;
   }
@@ -374,37 +601,48 @@
     } catch (e) {}
   }
 
-  function renderRunControls() {
+  function renderRunSelectors() {
     var sel = $("runSelect");
-    var pills = $("quickPills");
     if (sel) {
       sel.innerHTML = "";
       var groups = new Map();
-      state.manifest.forEach(function (r) {
-        var g = r.group || r.task || "Runs";
-        if (!groups.has(g)) groups.set(g, []);
-        groups.get(g).push(r);
-      });
+      var codeRuns = state.manifest.filter(function (r) { return r.has_code && String(r.id).indexOf("custom-") !== 0; });
+      var logRuns = state.manifest.filter(function (r) { return !r.has_code && String(r.id).indexOf("custom-") !== 0; });
+      var customRuns = state.manifest.filter(function (r) { return String(r.id).indexOf("custom-") === 0; });
+
+      if (customRuns.length) groups.set("Uploaded custom runs", customRuns);
+      if (codeRuns.length) groups.set("Full Python Code Diffs \u00B7 Telemetry (" + codeRuns.length + " runs)", codeRuns);
+      if (logRuns.length) groups.set("Round Summaries & Token Logs \u00B7 VLIW & AHC014 (" + logRuns.length + " runs \u00B7 log-only)", logRuns);
       groups.forEach(function (list, gName) {
         var og = document.createElement("optgroup");
         og.label = gName;
         list.forEach(function (r) {
           var opt = document.createElement("option");
           opt.value = r.id;
-          opt.textContent = (r.has_code ? "[Diff] " : "") + r.title;
+          opt.textContent = r.title;
           if (r.id === state.runId) opt.selected = true;
           og.appendChild(opt);
         });
         sel.appendChild(og);
       });
     }
-    if (pills) {
-      pills.innerHTML = SHOWCASE.map(function (s) {
-        var cls = s.id === state.runId ? "chip-btn active" : "chip-btn";
-        return '<button type="button" class="' + cls + '" data-run="' + esc(s.id) + '">' + esc(s.label) + "</button>";
+
+    var cards = $("storyCards");
+    if (cards) {
+      cards.innerHTML = STORIES.map(function (st) {
+        var active = st.id === state.runId;
+        return (
+          '<button type="button" class="story-card' + (active ? " is-active" : "") + '" data-run="' + esc(st.id) + '" aria-pressed="' + active + '">' +
+            '<div class="story-card-top">' +
+              '<span class="story-title">' + esc(st.title) + "</span>" +
+              '<span class="story-kind">' + esc(st.kind) + "</span>" +
+            "</div>" +
+            '<span class="story-sub">' + esc(st.sub) + "</span>" +
+          "</button>"
+        );
       }).join("");
-      pills.querySelectorAll("button[data-run]").forEach(function (b) {
-        b.addEventListener("click", function () { selectRun(b.dataset.run, null, true); });
+      cards.querySelectorAll("button[data-run]").forEach(function (b) {
+        b.addEventListener("click", function () { selectRun(b.dataset.run, null); });
       });
     }
   }
@@ -422,21 +660,19 @@
       });
   }
 
-  function selectRun(id, requestedRound, autoScrollCode) {
+  function selectRun(id, requestedRound) {
     state.runId = id;
     state.filter = "all";
     state.diffBase = "prev";
-    state.autoScrollCodeHunk = Boolean(autoScrollCode);
-    renderRunControls();
+    renderRunSelectors();
 
     var body = $("inspBody");
-    if (body && !cache.has(id)) body.innerHTML = '<div class="prose-card">Loading trajectory archive...</div>';
+    if (body && !cache.has(id)) body.innerHTML = '<div class="empty-state">Loading trajectory archive...</div>';
 
     fetchRun(id).then(function (run) {
       if (state.runId !== id) return;
       state.run = run;
-
-      if (!hasW(run) && state.axisX === "w") state.axisX = "rounds";
+      if (!hasW(run)) state.axisX = "rounds";
 
       var spans = run.spans || [];
       if (requestedRound !== null && requestedRound !== undefined && spans.some(function (s) { return s.r === requestedRound; })) {
@@ -448,46 +684,55 @@
         state.round = firstBest ? firstBest.r : 0;
       }
 
-      state.tab = "diff";
+      state.tab = run.has_code ? "diff" : "reasoning";
       syncUrl();
       renderAll();
     }).catch(function (err) {
-      if (body) body.innerHTML = '<div class="prose-card">Could not load run <code>' + esc(id) + "</code>: " + esc(err.message) + "</div>";
+      if (body) body.innerHTML = '<div class="empty-state">Could not load run <code>' + esc(id) + "</code>: " + esc(err.message) + "</div>";
     });
   }
 
   /* ------------------------------------------------------------------------
-     KPI Strip
+     Single Sleek 1-Line Summary Bar
      ------------------------------------------------------------------------ */
-  function renderKpis() {
-    var el = $("kpiStrip");
+  function renderSummaryBar() {
+    var el = $("summaryBar");
+    var noteEl = $("summaryNote");
     var r = state.run;
     if (!el || !r) return;
     var s = r.summary || {};
     var spans = r.spans || [];
-    var refreshes = spans.filter(function (sp) { return sp.refreshed; }).length;
-    var unit = r.score_key || "";
+    var unit = (r.score_unit_note || r.score_key) ? " " + prettyRunUnit(r, false) : "";
+    var totalRounds = s.rounds != null ? s.rounds : Math.max(0, spans.length - 1);
+    var wins = s.new_bests != null ? s.new_bests : spans.filter(function (sp) { return sp.nb; }).length;
 
-    var fifthK = hasW(r) ? "Generated tokens W" : "Code snapshots";
-    var fifthV = hasW(r)
-      ? fmtTok(s.gen_tokens) + (s.usd != null ? " ($" + Number(s.usd).toFixed(2) + ")" : "")
-      : spans.length + " commits \u00B7 " + displayCodeFile(r);
-
-    var modelLabel = prettyModel(r.model || "");
-    var cells = [
-      { k: "Task & model", v: (r.task || "") + " \u00B7 " + modelLabel, tip: (r.task || "") + " \u00B7 " + (r.model || "") },
-      { k: "Baseline \u2192 best", v: fmtNum(s.baseline) + " \u2192 " + fmtNum(s.best) + (unit ? " " + unit : "") },
-      { k: "New bests", v: (s.new_bests != null ? s.new_bests : 0) + " / " + (s.rounds != null ? s.rounds : spans.length) + (s.hit_rate != null ? " (" + s.hit_rate + "%)" : "") },
-      { k: "Sessions / refreshes", v: (s.sessions || 1) + " sess" + (refreshes ? " \u00B7 " + refreshes + " fresh" : "") + (s.compactions ? " \u00B7 " + s.compactions + " compact" : "") },
-      { k: fifthK, v: fifthV },
+    var items = [
+      "<strong>" + esc(r.task || "Run") + "</strong>",
+      esc(prettyModel(r.model || "")),
+      "<span>" + esc(fmtNum(s.baseline)) + " &rarr; <strong>" + esc(fmtNum(s.best)) + "</strong>" + esc(unit) + "</span>",
+      "<span>" + esc(wins) + " / " + esc(totalRounds) + " winning rounds</span>",
     ];
-    el.innerHTML = cells.map(function (c) {
-      return '<div class="kpi-cell"><div class="kpi-k">' + esc(c.k) + '</div><div class="kpi-v" title="' + esc(c.tip || c.v) + '">' + esc(c.v) + "</div></div>";
-    }).join("");
+    if (hasW(r) && s.gen_tokens != null) {
+      items.push("<span>" + esc(fmtTok(s.gen_tokens)) + " gen tokens" + (s.sessions > 1 ? " &middot; " + esc(s.sessions) + " sessions" : "") + "</span>");
+    } else if (r.has_code) {
+      items.push("<span>" + esc(spans.length) + " Python snapshots (" + esc(r.code_file || "solution.py") + ")</span>");
+    }
+
+    el.innerHTML = items.join('<span class="summary-sep" aria-hidden="true">&middot;</span>');
+
+    if (noteEl) {
+      if (s.note) {
+        noteEl.textContent = "Note: " + String(s.note);
+        noteEl.hidden = false;
+      } else {
+        noteEl.textContent = "";
+        noteEl.hidden = true;
+      }
+    }
   }
 
   /* ------------------------------------------------------------------------
-     Chart 1: Best Score Trajectory (Linear / Log-Log + Rounds / W)
+     ONE Generous Full-Width Score Trajectory Chart
      ------------------------------------------------------------------------ */
   function renderScoreChart() {
     var host = $("scoreChartHost");
@@ -497,10 +742,22 @@
     if (!host || !r) return;
 
     var wOk = hasW(r);
+    if (!wOk && state.axisX === "w") state.axisX = "rounds";
+
+    var hasFloor = r.floor != null && r.lower_is_better;
+    if (!hasFloor && state.scale === "loglog") state.scale = "linear";
+
+    var axisXSeg = $("axisXSeg");
+    if (axisXSeg) {
+      axisXSeg.hidden = !wOk;
+      axisXSeg.style.display = wOk ? "" : "none";
+    }
+    var scaleSeg = $("scaleSeg");
+    if (scaleSeg) {
+      scaleSeg.hidden = !hasFloor;
+      scaleSeg.style.display = hasFloor ? "" : "none";
+    }
     document.querySelectorAll("#axisXSeg button").forEach(function (b) {
-      var isW = b.dataset.x === "w";
-      b.disabled = isW && !wOk;
-      b.title = isW && !wOk ? "Token telemetry not recorded for this checkpoint run" : "";
       b.setAttribute("aria-pressed", String(b.dataset.x === state.axisX));
     });
     document.querySelectorAll("#scaleSeg button").forEach(function (b) {
@@ -508,9 +765,8 @@
     });
 
     var spans = r.spans || [];
-    var isLog = state.scale === "loglog";
+    var isLog = hasFloor && state.scale === "loglog";
     var useW = state.axisX === "w" && wOk;
-    var hasFloor = r.floor != null && r.lower_is_better;
 
     var rawPts = [];
     spans.forEach(function (sp) {
@@ -521,36 +777,41 @@
       if (isLog && xRaw <= 0) return;
       var yPlot = (isLog && hasFloor) ? Math.max(0.5, yRaw - r.floor) : yRaw;
       if (isLog && yPlot <= 0) return;
-      rawPts.push({ r: sp.r, x: xRaw, y: yPlot, yRaw: yRaw, nb: sp.nb, ref: sp.refreshed, sp: sp });
+      rawPts.push({
+        r: sp.r, x: xRaw, y: yPlot, yRaw: yRaw,
+        nb: Boolean(sp.nb), ref: Boolean(sp.refreshed), rev: Boolean(sp.review_injected), sp: sp,
+      });
     });
 
-    var droppedR0 = null;
+    // Cleanly clip extreme Round-0 baseline outliers (e.g. 147,734 on VLIW) in Linear mode for BOTH Rounds and W
+    var clippedR0 = null;
     var pts = rawPts;
-    if (!isLog && !useW && rawPts.length >= 3 && rawPts[0].r === 0) {
+    if (!isLog && rawPts.length >= 3 && rawPts[0].r === 0) {
       var y0 = rawPts[0].y, y1 = rawPts[1].y;
       if (r.lower_is_better && y1 > 0 && y0 > y1 * 4) {
-        droppedR0 = rawPts[0];
+        clippedR0 = rawPts[0];
         pts = rawPts.slice(1);
       }
     }
 
+    var flLabel = getFloorLabel(r);
     if (titleEl) {
       titleEl.textContent = isLog
-        ? (hasFloor ? "Gap to agent floor (log-log)" : "Best score trajectory (log-log)")
-        : "Best score trajectory";
+        ? (hasFloor ? "Gap to " + flLabel.toLowerCase() + " (log-log)" : "Score trajectory (log-log)")
+        : "Score trajectory";
     }
     if (subEl) {
       var xTxt = useW ? "Generated tokens W (M)" : "Round";
-      var yTxt = isLog && hasFloor ? "L \u2212 L\u22C6 (" + fmtNum(r.floor) + ")" : (r.score_key || "score");
-      subEl.textContent = xTxt + " vs. " + yTxt + (droppedR0 ? " \u00B7 r0 baseline " + fmtNum(droppedR0.yRaw) : "");
+      var yTxt = isLog && hasFloor ? "L \u2212 " + flLabel + " (" + fmtNum(r.floor) + ")" : prettyRunUnit(r, true);
+      subEl.textContent = xTxt + " vs. " + yTxt + (clippedR0 ? " \u00B7 r0 baseline " + fmtNum(clippedR0.yRaw) + " clipped" : "");
     }
 
-    var W = 540, H = 228, M = { t: 18, r: 22, b: 40, l: 64 };
+    var W = 1060, H = 250, M = { t: 22, r: 28, b: 40, l: 68 };
     var IW = W - M.l - M.r, IH = H - M.t - M.b;
 
     host.innerHTML = "";
     if (!pts.length) {
-      host.innerHTML = '<div class="prose-card">No numeric score points available for this axis mode.</div>';
+      host.innerHTML = '<div class="empty-state">No numeric points available for this axis mode.</div>';
       return;
     }
 
@@ -561,274 +822,188 @@
 
     if (isLog) {
       xMin = Math.max(1e-4, xMin * 0.9);
-      xMax = Math.max(xMin * 1.2, xMax * 1.12);
+      xMax = Math.max(xMin * 1.2, xMax * 1.1);
       yMin = Math.max(0.4, yMin * 0.8);
-      yMax = Math.max(yMin * 1.4, yMax * 1.22);
+      yMax = Math.max(yMin * 1.4, yMax * 1.2);
     } else {
       if (xMax === xMin) xMax = xMin + 1;
-      var padY = (yMax - yMin) * 0.09 || Math.max(1, Math.abs(yMax) * 0.05);
-      yMin = yMin - padY;
-      yMax = yMax + padY;
+      var padY = (yMax - yMin) * 0.1 || Math.max(1, Math.abs(yMax) * 0.05);
+      yMin -= padY;
+      yMax += padY;
       if (hasFloor && r.floor >= yMin - padY * 2 && r.floor <= yMin) yMin = r.floor - padY * 0.35;
     }
 
     var lx0 = isLog ? Math.log10(xMin) : xMin, lx1 = isLog ? Math.log10(xMax) : xMax;
     var ly0 = isLog ? Math.log10(yMin) : yMin, ly1 = isLog ? Math.log10(yMax) : yMax;
-    var xPx = function (v) {
+
+    function xPx(v) {
       var u = isLog ? Math.log10(Math.max(1e-6, v)) : v;
       return M.l + ((u - lx0) / ((lx1 - lx0) || 1)) * IW;
-    };
-    var yPx = function (v) {
+    }
+    function yPx(v) {
       var u = isLog ? Math.log10(Math.max(1e-6, v)) : v;
       return M.t + IH - ((u - ly0) / ((ly1 - ly0) || 1)) * IH;
-    };
+    }
 
-    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Best score trajectory chart" }, host);
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Score trajectory chart" }, host);
 
+    // Y gridlines & ticks (step-adaptive precision so labels never repeat)
     var yTicks = isLog ? logTicks(yMin, yMax) : linearTicks(yMin, yMax, 5);
+    var yStep = yTicks.length >= 2 ? Math.abs(yTicks[1] - yTicks[0]) : Math.abs(yMax - yMin);
     yTicks.forEach(function (v) {
       var yy = yPx(v);
       if (yy < M.t - 2 || yy > M.t + IH + 2) return;
       svgEl("line", { class: "svg-grid", x1: M.l, x2: M.l + IW, y1: yy, y2: yy }, svg);
-      svgEl("text", { class: "svg-tick", x: M.l - 8, y: yy + 3.5, "text-anchor": "end" }, svg, fmtCompact(v));
+      svgEl("text", { class: "svg-tick", x: M.l - 9, y: yy + 3.5, "text-anchor": "end" }, svg, fmtAxisTick(v, yStep, isLog));
     });
 
-    var xTicks = isLog ? logTicks(xMin, xMax) : linearTicks(xMin, xMax, 6);
+    // X gridlines & ticks
+    var xTicks = isLog ? logTicks(xMin, xMax) : linearTicks(xMin, xMax, 8);
+    if (!useW && !isLog) {
+      var seenX = {};
+      xTicks = xTicks.map(function (v) { return Math.round(v); }).filter(function (v) {
+        if (seenX[v]) return false;
+        seenX[v] = true;
+        return true;
+      });
+    }
+    var xStep = xTicks.length >= 2 ? Math.abs(xTicks[1] - xTicks[0]) : Math.abs(xMax - xMin);
     xTicks.forEach(function (v) {
       var xx = xPx(v);
       if (xx < M.l - 2 || xx > M.l + IW + 2) return;
       svgEl("line", { class: "svg-grid", x1: xx, x2: xx, y1: M.t, y2: M.t + IH }, svg);
-      svgEl("text", { class: "svg-tick", x: xx, y: M.t + IH + 16, "text-anchor": "middle" }, svg, useW ? fmtCompact(v) + "M" : fmtCompact(v));
+      svgEl("text", { class: "svg-tick", x: xx, y: M.t + IH + 17, "text-anchor": "middle" }, svg, useW ? fmtAxisTick(v, xStep, isLog) + "M" : String(Math.round(v)));
     });
 
+    // Axes & titles
     svgEl("line", { class: "svg-axis", x1: M.l, x2: M.l + IW, y1: M.t + IH, y2: M.t + IH }, svg);
     svgEl("line", { class: "svg-axis", x1: M.l, x2: M.l, y1: M.t, y2: M.t + IH }, svg);
-
-    svgEl("text", { class: "svg-axlbl", x: M.l + IW / 2, y: H - 5, "text-anchor": "middle" }, svg,
-      (useW ? "Generated tokens W (M)" : "Round") + (isLog ? " (log)" : ""));
+    svgEl("text", { class: "svg-axlbl", x: M.l + IW / 2, y: H - 6, "text-anchor": "middle" }, svg,
+      (useW ? "Cumulative generated tokens W (millions)" : "Round") + (isLog ? " (log)" : ""));
     svgEl("text", {
-      class: "svg-axlbl", x: 14, y: M.t + IH / 2, "text-anchor": "middle",
-      transform: "rotate(-90 14 " + (M.t + IH / 2) + ")",
-    }, svg, isLog && hasFloor ? "Gap L \u2212 L\u22C6 (log)" : (r.score_key || "Score") + (isLog ? " (log)" : ""));
+      class: "svg-axlbl", x: 16, y: M.t + IH / 2, "text-anchor": "middle",
+      transform: "rotate(-90 16 " + (M.t + IH / 2) + ")",
+    }, svg, isLog && hasFloor ? "Gap L \u2212 " + flLabel + " (log)" : prettyRunUnit(r, true) + (isLog ? " (log)" : ""));
 
+    // Reference floor line (Coding ref on Telemetry, Agent floor on VLIW)
     if (!isLog && hasFloor && r.floor >= yMin && r.floor <= yMax) {
       var fy = yPx(r.floor);
       svgEl("line", { class: "svg-floor", x1: M.l, x2: M.l + IW, y1: fy, y2: fy }, svg);
-      svgEl("text", { class: "svg-sublbl", x: M.l + IW - 4, y: fy - 5, "text-anchor": "end", fill: "var(--c-blue)" }, svg, "Floor " + fmtNum(r.floor));
+      svgEl("text", { class: "svg-sublbl", x: M.l + IW - 4, y: fy - 5, "text-anchor": "end", fill: "var(--c-blue)" }, svg, flLabel + " " + fmtNum(r.floor));
     }
 
+    // Subtle vertical markers for refreshes and review/hint/placebo interventions
+    var refCount = pts.filter(function (p) { return p.ref; }).length;
+    var intCount = pts.filter(function (p) { return Boolean(getInterventionMeta(p.sp)); }).length;
     pts.forEach(function (p) {
       if (p.ref) {
         var rx = xPx(p.x);
-        svgEl("line", { x1: rx, x2: rx, y1: M.t, y2: M.t + IH, stroke: "var(--c-teal)", "stroke-width": "1", "stroke-dasharray": "2 3", "stroke-opacity": "0.45" }, svg);
+        svgEl("line", { x1: rx, x2: rx, y1: M.t, y2: M.t + IH, stroke: "var(--c-teal)", "stroke-width": "1", "stroke-dasharray": "3 3", "stroke-opacity": "0.5" }, svg);
+        if (refCount <= 6) {
+          var rRight = rx > M.l + IW - 46;
+          svgEl("text", {
+            class: "svg-sublbl",
+            x: (rRight ? rx - 3 : rx + 3).toFixed(1),
+            y: M.t + 11,
+            "text-anchor": rRight ? "end" : "start",
+            fill: "var(--c-teal)",
+          }, svg, "refresh");
+        }
+      }
+      var im = getInterventionMeta(p.sp);
+      if (im && im.chartLabel) {
+        var vx = xPx(p.x);
+        svgEl("line", { x1: vx, x2: vx, y1: M.t, y2: M.t + IH, stroke: im.chartColor, "stroke-width": "1.2", "stroke-dasharray": "3 3", "stroke-opacity": "0.7" }, svg);
+        if (intCount <= 3) {
+          var vRight = vx > M.l + IW - 64;
+          svgEl("text", {
+            class: "svg-sublbl",
+            x: (vRight ? vx - 4 : vx + 4).toFixed(1),
+            y: M.t + 11,
+            "text-anchor": vRight ? "end" : "start",
+            fill: im.chartColor,
+          }, svg, im.chartLabel);
+        }
       }
     });
 
-    var d = pts.map(function (p, i) { return (i ? "L" : "M") + xPx(p.x).toFixed(1) + "," + yPx(p.y).toFixed(1); }).join("");
-    svgEl("path", { d: d, fill: "none", stroke: "var(--c-blue)", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+    // Soft subtle area wash under line
+    var lineD = pts.map(function (p, i) { return (i ? "L" : "M") + xPx(p.x).toFixed(1) + "," + yPx(p.y).toFixed(1); }).join("");
+    var areaD = lineD + "L" + xPx(pts[pts.length - 1].x).toFixed(1) + "," + (M.t + IH).toFixed(1) + "L" + xPx(pts[0].x).toFixed(1) + "," + (M.t + IH).toFixed(1) + "Z";
+    svgEl("path", { d: areaD, fill: "var(--c-blue)", "fill-opacity": "0.05" }, svg);
+    svgEl("path", { d: lineD, fill: "none", stroke: "var(--c-blue)", "stroke-width": "2.3", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
 
+    // Selected round vertical crosshair + click-anywhere capture layer
     var selPt = pts.find(function (p) { return p.r === state.round; });
     if (selPt) {
       var sx = xPx(selPt.x);
-      svgEl("line", { x1: sx, x2: sx, y1: M.t, y2: M.t + IH, stroke: "var(--accent)", "stroke-width": "1.2", "stroke-dasharray": "3 3" }, svg);
+      svgEl("line", { x1: sx, x2: sx, y1: M.t, y2: M.t + IH, stroke: "var(--accent)", "stroke-width": "1.1", "stroke-dasharray": "3 3", "stroke-opacity": "0.75" }, svg);
     }
 
+    var hitRect = svgEl("rect", { x: M.l, y: M.t, width: IW, height: IH, fill: "transparent", style: "cursor:pointer" }, svg);
+    hitRect.addEventListener("click", function (e) {
+      var rect = svg.getBoundingClientRect();
+      var mx = ((e.clientX - rect.left) / rect.width) * W;
+      var nearest = pts[0], bestDist = Infinity;
+      pts.forEach(function (p) {
+        var dist = Math.abs(xPx(p.x) - mx);
+        if (dist < bestDist) { bestDist = dist; nearest = p; }
+      });
+      if (nearest) selectRound(nearest.r, true);
+    });
+
+    // Clickable round dots
     pts.forEach(function (p) {
       var isSel = p.r === state.round;
-      if (!isSel && !p.nb && pts.length > 45) return;
+      if (!isSel && !p.nb && pts.length > 55) return;
       var cx = xPx(p.x), cy = yPx(p.y);
+      if (isSel) {
+        svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "10", fill: "var(--c-amber)", "fill-opacity": "0.2" }, svg);
+      }
       var dot = svgEl("circle", {
         cx: cx.toFixed(1), cy: cy.toFixed(1),
-        r: isSel ? "5.2" : (p.nb ? "3.2" : "2.4"),
+        r: isSel ? "5.2" : (p.nb ? "3.4" : "2.5"),
         fill: isSel ? "var(--c-amber)" : (p.nb ? "var(--c-blue)" : "var(--muted)"),
         stroke: "var(--bg-2)",
         "stroke-width": isSel ? "2" : "1.2",
         style: "cursor:pointer",
       }, svg);
-      dot.addEventListener("click", function () { selectRound(p.r, true); });
+      dot.addEventListener("click", function (e) {
+        e.stopPropagation();
+        selectRound(p.r, true);
+      });
       dot.addEventListener("mousemove", function (e) {
+        var candNote = (p.sp.score != null && p.sp.best_after != null && p.sp.score !== p.sp.best_after)
+          ? " \u00B7 cand " + esc(fmtNum(p.sp.score))
+          : "";
         showTip(e,
-          '<div class="tip-h">Round ' + p.r + (p.nb ? " \u00B7 New best" : "") + "</div>" +
-          '<div class="tip-row"><span class="tip-k">Best score</span><span class="tip-v">' + fmtNum(p.yRaw) + " " + esc(r.score_key || "") + "</span></div>" +
-          (hasFloor ? '<div class="tip-row"><span class="tip-k">Gap to floor</span><span class="tip-v">' + fmtNum(p.yRaw - r.floor, 1) + "</span></div>" : "") +
-          (p.sp.cum_w != null ? '<div class="tip-row"><span class="tip-k">Cum. W</span><span class="tip-v">' + fmtTok(p.sp.cum_w) + "</span></div>" : "")
+          '<div class="tip-h">Round ' + esc(p.r) + (p.nb ? " \u00B7 New best" : p.r === 0 ? " \u00B7 Baseline" : "") + "</div>" +
+          '<div class="tip-m">Best: ' + esc(fmtNum(p.yRaw)) + " " + esc(prettyRunUnit(r, false)) + candNote +
+          (p.sp.cum_w != null ? " \u00B7 W = " + esc(fmtTok(p.sp.cum_w)) : "") + "</div>"
         );
       });
       dot.addEventListener("mouseleave", hideTip);
     });
-
-    var overlay = svgEl("rect", { x: M.l, y: M.t, width: IW, height: IH, fill: "transparent", style: "cursor:pointer" }, svg);
-    svg.insertBefore(overlay, svg.querySelector("circle"));
-    overlay.addEventListener("click", function (e) {
-      var rect = svg.getBoundingClientRect();
-      var mx = ((e.clientX - rect.left) / rect.width) * W;
-      var best = pts[0], bestDist = Infinity;
-      pts.forEach(function (p) {
-        var dist = Math.abs(xPx(p.x) - mx);
-        if (dist < bestDist) { bestDist = dist; best = p; }
-      });
-      if (best) selectRound(best.r, true);
-    });
   }
 
   /* ------------------------------------------------------------------------
-     Chart 2: Per-Round Thinking & Output / Session Age (or Code Edit Size)
+     Left Column: Compact Git-Log Round List (Independent Scroll Only!)
      ------------------------------------------------------------------------ */
-  function renderEffortChart() {
-    var host = $("effortChartHost");
-    var titleEl = $("effortChartTitle");
-    var subEl = $("effortChartSub");
-    var badgeEl = $("effortChartBadge");
-    var r = state.run;
-    if (!host || !r) return;
-
-    var spans = (r.spans || []).filter(function (s) { return s.r > 0; });
-    var hasTok = spans.some(function (s) { return s.out != null && s.out > 0; });
-
-    var W = 540, H = 228, M = { t: 18, r: 44, b: 40, l: 58 };
-    var IW = W - M.l - M.r, IH = H - M.t - M.b;
-
-    host.innerHTML = "";
-    if (!spans.length) {
-      host.innerHTML = '<div class="prose-card">No per-round effort data.</div>';
-      return;
-    }
-
-    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Per-round thinking, output, and session-age chart" }, host);
-
-    if (hasTok) {
-      if (titleEl) titleEl.textContent = "Per-round thinking & session age";
-      if (subEl) subEl.textContent = "Blue: thinking \u00B7 Teal: visible output \u00B7 Amber line: session turn age";
-      if (badgeEl) badgeEl.textContent = "tokens / round";
-
-      var maxOut = Math.max.apply(null, spans.map(function (s) { return s.out || 0; }).concat([1000]));
-      var maxAge = Math.max.apply(null, spans.map(function (s) { return s.age || 1; }).concat([5]));
-
-      var yTok = function (v) { return M.t + IH - (v / (maxOut * 1.12)) * IH; };
-      var yAge = function (v) { return M.t + IH - (v / (maxAge * 1.12)) * IH; };
-      var slot = IW / spans.length;
-      var bw = Math.max(1.6, Math.min(14, slot * 0.78));
-
-      linearTicks(0, maxOut * 1.12, 5).forEach(function (v) {
-        var yy = yTok(v);
-        svgEl("line", { class: "svg-grid", x1: M.l, x2: M.l + IW, y1: yy, y2: yy }, svg);
-        svgEl("text", { class: "svg-tick", x: M.l - 7, y: yy + 3.5, "text-anchor": "end" }, svg, fmtCompact(v));
-      });
-      svgEl("line", { class: "svg-axis", x1: M.l, x2: M.l + IW, y1: M.t + IH, y2: M.t + IH }, svg);
-      svgEl("line", { class: "svg-axis", x1: M.l, x2: M.l, y1: M.t, y2: M.t + IH }, svg);
-
-      [0, Math.round(maxAge / 2), maxAge].forEach(function (a) {
-        var yy = yAge(a);
-        svgEl("text", { class: "svg-tick", x: M.l + IW + 6, y: yy + 3.5, fill: "var(--c-amber)" }, svg, "a" + a);
-      });
-
-      var agePts = [];
-      spans.forEach(function (sp, idx) {
-        var cx = M.l + slot * (idx + 0.5);
-        var out = sp.out || 0;
-        var thk = Math.min(out, sp.thk || 0);
-        var vis = Math.max(0, out - thk);
-        var isSel = sp.r === state.round;
-
-        if (sp.refreshed) {
-          svgEl("line", { x1: cx - slot / 2, x2: cx - slot / 2, y1: M.t, y2: M.t + IH, stroke: "var(--c-teal)", "stroke-width": "1", "stroke-dasharray": "2 3", "stroke-opacity": "0.55" }, svg);
-        }
-        if (isSel) {
-          svgEl("rect", { x: (cx - Math.max(bw, 5) / 2 - 1).toFixed(1), y: M.t, width: (Math.max(bw, 5) + 2).toFixed(1), height: IH, fill: "var(--accent-wash)" }, svg);
-        }
-
-        var y0 = yTok(0), yT = yTok(thk), yO = yTok(out);
-        var g = svgEl("g", { style: "cursor:pointer" }, svg);
-        if (thk > 0) svgEl("rect", { x: (cx - bw / 2).toFixed(1), y: yT.toFixed(1), width: bw.toFixed(1), height: Math.max(1, y0 - yT).toFixed(1), fill: "var(--c-blue)", "fill-opacity": isSel ? "1" : "0.82" }, g);
-        if (vis > 0) svgEl("rect", { x: (cx - bw / 2).toFixed(1), y: yO.toFixed(1), width: bw.toFixed(1), height: Math.max(1, yT - yO).toFixed(1), fill: "var(--c-teal)", "fill-opacity": isSel ? "1" : "0.78" }, g);
-        svgEl("rect", { x: (cx - slot / 2).toFixed(1), y: M.t, width: slot.toFixed(1), height: IH, fill: "transparent" }, g);
-
-        g.addEventListener("click", function () { selectRound(sp.r, true); });
-        g.addEventListener("mousemove", function (e) {
-          showTip(e,
-            '<div class="tip-h">Round ' + sp.r + (sp.refreshed ? " \u00B7 Clean refresh" : "") + "</div>" +
-            '<div class="tip-row"><span class="tip-k">Thinking tokens</span><span class="tip-v">' + fmtTok(thk) + "</span></div>" +
-            '<div class="tip-row"><span class="tip-k">Visible output</span><span class="tip-v">' + fmtTok(vis) + "</span></div>" +
-            '<div class="tip-row"><span class="tip-k">Session age</span><span class="tip-v">turn ' + (sp.age || 0) + "</span></div>" +
-            (sp.usd != null ? '<div class="tip-row"><span class="tip-k">Round cost</span><span class="tip-v">$' + Number(sp.usd).toFixed(3) + "</span></div>" : "")
-          );
-        });
-        g.addEventListener("mouseleave", hideTip);
-
-        agePts.push([cx, yAge(sp.age || 0), sp.refreshed]);
-      });
-
-      var ageD = "";
-      agePts.forEach(function (pt, i) {
-        var cmd = (i === 0 || pt[2]) ? "M" : "L";
-        ageD += cmd + pt[0].toFixed(1) + "," + pt[1].toFixed(1);
-      });
-      svgEl("path", { d: ageD, fill: "none", stroke: "var(--c-amber)", "stroke-width": "1.45", "stroke-opacity": "0.85", "pointer-events": "none" }, svg);
-
-      svgEl("text", { class: "svg-axlbl", x: M.l + IW / 2, y: H - 5, "text-anchor": "middle" }, svg, "Round");
-      svgEl("text", { class: "svg-axlbl", x: 14, y: M.t + IH / 2, "text-anchor": "middle", transform: "rotate(-90 14 " + (M.t + IH / 2) + ")" }, svg, "Generated tokens");
-    } else {
-      if (titleEl) titleEl.textContent = "Per-round code edit size";
-      if (subEl) subEl.textContent = "Changed lines per round \u00B7 Teal = new best";
-      if (badgeEl) badgeEl.textContent = "diff lines / round";
-
-      var maxD = Math.max.apply(null, spans.map(function (s) { return s.diff_lines || 0; }).concat([10]));
-      var yD = function (v) { return M.t + IH - (v / (maxD * 1.18)) * IH; };
-      var slot2 = IW / spans.length;
-      var bw2 = Math.max(4, Math.min(26, slot2 * 0.68));
-
-      linearTicks(0, maxD * 1.18, 5).forEach(function (v) {
-        var yy = yD(v);
-        svgEl("line", { class: "svg-grid", x1: M.l, x2: M.l + IW, y1: yy, y2: yy }, svg);
-        svgEl("text", { class: "svg-tick", x: M.l - 7, y: yy + 3.5, "text-anchor": "end" }, svg, fmtCompact(v));
-      });
-      svgEl("line", { class: "svg-axis", x1: M.l, x2: M.l + IW, y1: M.t + IH, y2: M.t + IH }, svg);
-      svgEl("line", { class: "svg-axis", x1: M.l, x2: M.l, y1: M.t, y2: M.t + IH }, svg);
-
-      spans.forEach(function (sp, idx) {
-        var cx = M.l + slot2 * (idx + 0.5);
-        var dl = sp.diff_lines || 0;
-        var isSel = sp.r === state.round;
-        if (isSel) svgEl("rect", { x: (cx - bw2 / 2 - 3).toFixed(1), y: M.t, width: (bw2 + 6).toFixed(1), height: IH, rx: 3, fill: "var(--accent-wash)" }, svg);
-        var g = svgEl("g", { style: "cursor:pointer" }, svg);
-        svgEl("rect", {
-          x: (cx - bw2 / 2).toFixed(1),
-          y: yD(dl).toFixed(1),
-          width: bw2.toFixed(1),
-          height: Math.max(2, yD(0) - yD(dl)).toFixed(1),
-          rx: 2.5,
-          fill: isSel ? "var(--c-amber)" : (sp.nb ? "var(--c-teal)" : "var(--c-slate)"),
-          "fill-opacity": isSel ? "1" : "0.82",
-        }, g);
-        svgEl("text", { class: "svg-tick", x: cx.toFixed(1), y: M.t + IH + 16, "text-anchor": "middle" }, g, spans.length <= 20 || idx % 3 === 0 ? "r" + sp.r : "");
-        svgEl("rect", { x: (cx - slot2 / 2).toFixed(1), y: M.t, width: slot2.toFixed(1), height: IH, fill: "transparent" }, g);
-
-        g.addEventListener("click", function () { selectRound(sp.r, true); });
-        g.addEventListener("mousemove", function (e) {
-          showTip(e,
-            '<div class="tip-h">Round ' + sp.r + (sp.nb ? " \u00B7 New best" : "") + "</div>" +
-            '<div class="tip-row"><span class="tip-k">Diff lines</span><span class="tip-v">' + dl + " lines</span></div>" +
-            (sp.nlines != null ? '<div class="tip-row"><span class="tip-k">Total lines</span><span class="tip-v">' + sp.nlines + "</span></div>" : "") +
-            (sp.basin ? '<div class="tip-row"><span class="tip-k">Basin</span><span class="tip-v">' + esc(sp.basin) + "</span></div>" : "")
-          );
-        });
-        g.addEventListener("mouseleave", hideTip);
-      });
-
-      svgEl("text", { class: "svg-axlbl", x: M.l + IW / 2, y: H - 5, "text-anchor": "middle" }, svg, "Checkpoint round");
-      svgEl("text", { class: "svg-axlbl", x: 14, y: M.t + IH / 2, "text-anchor": "middle", transform: "rotate(-90 14 " + (M.t + IH / 2) + ")" }, svg, "Lines changed");
-    }
-  }
-
-  /* ------------------------------------------------------------------------
-     Left Pane: Round Timeline
-     ------------------------------------------------------------------------ */
-  function getFilteredSpans() {
+  function getFilteredSpans(filterName) {
     var spans = (state.run && state.run.spans) || [];
-    if (state.filter === "best") return spans.filter(function (s) { return s.nb || s.r === 0; });
-    if (state.filter === "refresh") return spans.filter(function (s) { return s.refreshed || s.comp || s.review_injected; });
-    if (state.filter === "stall") return spans.filter(function (s) { return s.outcome === "unchanged" || (s.streak && s.streak >= 3); });
+    var f = filterName || state.filter;
+    if (f === "best") return spans.filter(function (s) { return Boolean(s.nb) || s.r === 0; });
+    if (f === "refresh") return spans.filter(function (s) { return Boolean(s.refreshed); });
+    if (f === "stall") return spans.filter(function (s) { return !s.nb && s.r > 0 && (s.outcome === "unchanged" || (s.streak != null && s.streak >= 3)); });
     return spans;
+  }
+
+  function singleLineTitle(sp) {
+    if (sp.desc) return String(sp.desc).replace(/\s+/g, " ").trim();
+    if (sp.r === 0) return "Initial baseline commit";
+    if (sp.refreshed) return "Context refreshed to new session";
+    if (sp.outcome === "unchanged") return "No edit submitted";
+    return "Round " + sp.r + " attempt";
   }
 
   function renderTimeline(scrollToSelected) {
@@ -837,15 +1012,33 @@
     var r = state.run;
     if (!list || !r) return;
 
+    var counts = {
+      all: (r.spans || []).length,
+      best: getFilteredSpans("best").length,
+      refresh: getFilteredSpans("refresh").length,
+      stall: getFilteredSpans("stall").length,
+    };
+    if (state.filter !== "all" && counts[state.filter] === 0) state.filter = "all";
+
     document.querySelectorAll("#filterSeg button").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.filter === state.filter));
+      var f = b.dataset.filter;
+      var hide = (f === "refresh" || f === "stall") && counts[f] === 0;
+      b.hidden = hide;
+      b.style.display = hide ? "none" : "";
+      b.setAttribute("aria-pressed", String(f === state.filter));
     });
 
-    var rows = getFilteredSpans();
-    if (cnt) cnt.textContent = rows.length + " / " + (r.spans || []).length + " rds";
+    var rows = getFilteredSpans(state.filter);
+    if (cnt) {
+      if (state.filter === "all" && rows.length > 0 && rows[0].r === 0) {
+        cnt.textContent = (rows.length - 1) + " rds (+ base)";
+      } else {
+        cnt.textContent = rows.length + " shown";
+      }
+    }
 
     if (!rows.length) {
-      list.innerHTML = '<div style="padding:1.2rem;font-size:0.84rem;color:var(--muted)">No rounds match this filter.</div>';
+      list.innerHTML = '<div class="empty-state">No rounds match this filter.</div>';
       return;
     }
 
@@ -859,45 +1052,45 @@
         deltaHtml = '<span class="tl-delta ' + (good ? "is-good" : "is-bad") + '">' + sign + fmtNum(Math.abs(sp.delta)) + "</span>";
       }
 
-      var badges = "";
-      if (sp.r === 0) badges += '<span class="mini-tag">BASE</span>';
-      if (sp.nb) badges += '<span class="mini-tag t-best">NEW BEST</span>';
-      if (sp.refreshed) badges += '<span class="mini-tag t-ref">REFRESH</span>';
-      if (sp.review_injected) badges += '<span class="mini-tag t-rev">REVIEW</span>';
-      if (sp.outcome === "unchanged") badges += '<span class="mini-tag t-stop">STOPPED</span>';
-      if (sp.comp) badges += '<span class="mini-tag t-stop">COMPACT</span>';
+      // At most 1-2 ultra-clean micro tags
+      var im = getInterventionMeta(sp);
+      var tag = "";
+      if (sp.r === 0) tag = '<span class="tl-tag">BASE</span>';
+      else if (im) tag = '<span class="tl-tag ' + im.tagCls + '">' + im.tag + "</span>";
+      else if (sp.refreshed) tag = '<span class="tl-tag t-ref">REFRESH</span>';
+      else if (sp.nb) tag = '<span class="tl-tag t-best">BEST</span>';
+      else if (sp.outcome === "unchanged") tag = '<span class="tl-tag t-stop">STOP</span>';
 
-      var rightMeta = sp.out != null
-        ? fmtTok(sp.out) + " tok"
-        : (sp.diff_lines != null ? sp.diff_lines + " \u0394 lines" : "");
-
+      var rLabel = "R" + (sp.r < 10 ? "0" + sp.r : String(sp.r));
       return (
-        '<button type="button" class="tl-item' + (isSel ? " is-selected" : "") + '" role="option" aria-selected="' + isSel + '" data-r="' + sp.r + '">' +
-          '<div class="tl-row-top">' +
-            '<span class="tl-rnd">Round ' + sp.r + "</span>" +
-            '<span class="tl-score">' + esc(sc) + " " + deltaHtml + "</span>" +
+        '<button type="button" class="tl-row' + (isSel ? " is-selected" : "") + '" role="option" aria-selected="' + isSel + '" data-r="' + esc(sp.r) + '">' +
+          '<div class="tl-top">' +
+            '<span class="tl-left"><span class="tl-rnd">' + esc(rLabel) + "</span>" + tag + "</span>" +
+            '<span class="tl-right"><span class="tl-score">' + esc(sc) + "</span>" + deltaHtml + "</span>" +
           "</div>" +
-          '<div class="tl-row-bot">' +
-            '<span class="tl-badges">' + badges + "</span>" +
-            '<span class="mono">' + esc(rightMeta) + "</span>" +
-          "</div>" +
-          (sp.desc ? '<div class="tl-desc">' + esc(sp.desc) + "</div>" : "") +
+          '<div class="tl-title">' + esc(singleLineTitle(sp)) + "</div>" +
         "</button>"
       );
     }).join("");
 
-    list.querySelectorAll(".tl-item").forEach(function (btn) {
+    list.querySelectorAll(".tl-row").forEach(function (btn) {
       btn.addEventListener("click", function () { selectRound(Number(btn.dataset.r), false); });
     });
 
+    // Scroll ONLY inside timelineList; NEVER hijack outer page scroll!
     if (scrollToSelected) {
-      var activeEl = list.querySelector(".tl-item.is-selected");
-      if (activeEl) activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      var activeEl = list.querySelector(".tl-row.is-selected");
+      if (activeEl) {
+        var listRect = list.getBoundingClientRect();
+        var itemRect = activeEl.getBoundingClientRect();
+        var targetTop = list.scrollTop + (itemRect.top - listRect.top) - (list.clientHeight * 0.25);
+        list.scrollTop = Math.max(0, targetTop);
+      }
     }
   }
 
   /* ------------------------------------------------------------------------
-     Right Pane: Tabbed Inspector (Code Diff / Reasoning / Telemetry)
+     Right Column: Main Inspector (Code Diff / Reasoning & Log / Metrics)
      ------------------------------------------------------------------------ */
   function findBaseSpan(curSpan) {
     var spans = (state.run && state.run.spans) || [];
@@ -912,31 +1105,52 @@
     return spans[idx - 1];
   }
 
+  function buildMemoBanner(sp) {
+    var r = state.run;
+    if (sp && sp.intervention_text) {
+      var im = getInterventionMeta(sp) || { kind: "review", openBtn: "Read full memo", badge: "Intervention" };
+      var title = sp.intervention_title || im.badge;
+      var excerpt = extractMemoExcerpt(sp);
+      return (
+        '<div class="memo-banner is-' + esc(im.kind) + '">' +
+          '<div class="memo-banner-main">' +
+            '<div class="memo-banner-kicker">' + esc(title) + "</div>" +
+            '<div class="memo-excerpt">' + esc(excerpt) + "</div>" +
+          "</div>" +
+          '<button type="button" class="memo-open-btn" id="openMemoTabBtn">' + esc(im.openBtn) + " &rarr;</button>" +
+        "</div>"
+      );
+    }
+    if (sp && sp.r > 1) {
+      var refSp = findRunInterventionSpan(r);
+      if (refSp && refSp.r < sp.r) {
+        var refIm = getInterventionMeta(refSp);
+        if (refIm) {
+          return (
+            '<div class="memo-banner is-ref is-' + esc(refIm.kind) + '">' +
+              '<div class="memo-banner-main"><div class="memo-ref-line">' + esc(refIm.refLabel) + "</div></div>" +
+              '<button type="button" class="memo-open-btn" id="jumpMemoRoundBtn" data-jump-r="' + refSp.r + '">' + esc(refIm.refBtn) + " &rarr;</button>" +
+            "</div>"
+          );
+        }
+      }
+    }
+    return "";
+  }
+
   function renderDiffView(sp) {
     var r = state.run;
+    var file = r.code_file || "solution.py";
+    var memoBannerHtml = buildMemoBanner(sp);
+
     if (!r.has_code || !sp.code) {
-      var edited = (sp.edited && sp.edited.length)
-        ? sp.edited.map(function (f) { return "<code>" + esc(f) + "</code>"; }).join(", ")
-        : "<code>" + esc(displayCodeFile(r)) + "</code>";
       return {
-        html:
-          '<div class="prose-card">' +
-            "<h4>Token-telemetry run (source snapshots archived on HF)</h4>" +
-            "<p>This run records full per-round token, cost, tool-call, and refresh telemetry across " + (r.spans || []).length + " rounds. " +
-            "Round " + sp.r + " touched " + edited + (sp.diff_lines != null ? " (<strong>" + sp.diff_lines + " lines changed</strong>)" : "") + ".</p>" +
-            (sp.desc ? '<p style="margin-top:0.6rem;color:var(--ink)">' + esc(sp.desc) + "</p>" : "") +
-            '<div class="tool-pills" style="margin-top:0.9rem">' +
-              '<button type="button" class="chip-btn" data-jump="tel-tr-14">Open Telemetry Python diffs (tel-tr-14)</button>' +
-              '<button type="button" class="chip-btn" data-jump="vliw-code-plateau">Open VLIW Python diffs (147k \u2192 1,108 cyc)</button>' +
-            "</div>" +
-          "</div>",
-        firstCodeHunkId: null,
+        html: memoBannerHtml + '<div class="empty-state">No source code snapshot attached for this round.</div>',
+        jumpTargetId: null,
       };
     }
 
     var base = findBaseSpan(sp);
-    var file = displayCodeFile(r);
-
     if (!base || !base.code) {
       var lines = sp.code.split("\n");
       var rowsHtml = lines.map(function (ln, i) {
@@ -944,36 +1158,35 @@
       }).join("");
       return {
         html:
+          memoBannerHtml +
           '<div class="diff-file-bar">' +
-            "<span>" + esc(file) + " \u00B7 Round " + sp.r + " baseline (" + lines.length + " lines)</span>" +
-            "<span>Initial commit</span>" +
+            "<span>" + esc(file) + " &middot; Round " + esc(sp.r) + " (" + esc(lines.length) + " lines)</span>" +
+            "<span>Baseline snapshot</span>" +
           "</div>" +
-          '<div class="diff-scroll"><table class="diff-tbl"><tbody>' + rowsHtml + "</tbody></table></div>",
-        firstCodeHunkId: null,
+          '<div class="diff-scroll" id="diffScroll"><table class="diff-tbl"><tbody>' + rowsHtml + "</tbody></table></div>",
+        jumpTargetId: null,
       };
     }
 
     var diff = computeDiff(base.code, sp.code, 3);
     if (!diff.hunks.length) {
       return {
-        html: '<div class="prose-card">No code differences between Round ' + base.r + " and Round " + sp.r + ".</div>",
-        firstCodeHunkId: null,
+        html: memoBannerHtml + '<div class="empty-state">No code changes between Round ' + esc(base.r) + " and Round " + esc(sp.r) + ".</div>",
+        jumpTargetId: null,
       };
     }
 
-    // Detect if hunk 0 is purely a module docstring edit so we can offer & auto-scroll to first real code hunk
-    var firstCodeIdx = -1;
-    if (diff.hunks.length > 1 && isLeadingDocstringHunk(diff.hunks[0])) {
-      firstCodeIdx = 1;
-    }
-    var firstCodeHunkId = firstCodeIdx > 0 ? "diff-first-code-hunk" : null;
+    // Pick first real code change hunk (skip leading docstring-only hunk if another hunk exists)
+    var jumpHunkIdx = (diff.hunks.length > 1 && isLeadingDocstringHunk(diff.hunks[0])) ? 1 : 0;
+    var jumpTargetId = "diff-first-change";
 
     var headerHtml =
+      memoBannerHtml +
       '<div class="diff-file-bar">' +
-        "<span>" + esc(file) + " (Round " + base.r + " \u2192 Round " + sp.r + ")</span>" +
+        "<span>" + esc(file) + " &middot; Round " + esc(base.r) + " &rarr; Round " + esc(sp.r) + "</span>" +
         '<span class="diff-file-right">' +
-          (firstCodeHunkId ? '<button type="button" class="diff-jump-btn" id="jumpCodeHunkBtn">Jump to first code change \u2193</button>' : "") +
-          '<span><span class="diff-stat-add">+' + diff.added + '</span><span class="diff-stat-del">\u2212' + diff.removed + "</span></span>" +
+          '<button type="button" class="diff-jump-btn" id="jumpChangeBtn">Jump to first change &darr;</button>' +
+          '<span><span class="diff-stat-add">+' + esc(diff.added) + '</span><span class="diff-stat-del">&minus;' + esc(diff.removed) + "</span></span>" +
         "</span>" +
       "</div>";
 
@@ -981,8 +1194,8 @@
     if (state.diffMode === "split") {
       diff.hunks.forEach(function (h, hi) {
         var firstOp = h.ops[0];
-        var idAttr = hi === firstCodeIdx ? ' id="' + firstCodeHunkId + '"' : "";
-        bodyHtml += '<tr class="r-hunk"' + idAttr + '><td colspan="6">@@ \u2212' + (firstOp.oldLn || 1) + " +" + (firstOp.newLn || 1) + " @@</td></tr>";
+        var idAttr = hi === jumpHunkIdx ? ' id="' + jumpTargetId + '"' : "";
+        bodyHtml += '<tr class="r-hunk"' + idAttr + '><td colspan="6">@@ &minus;' + (firstOp.oldLn || 1) + " +" + (firstOp.newLn || 1) + " @@</td></tr>";
         pairSplit(h.ops).forEach(function (pair) {
           var L = pair.left, R = pair.right;
           var lCls = !L ? "c-empty" : L.type === "del" ? "c-del" : "";
@@ -1000,15 +1213,14 @@
       });
       return {
         html: headerHtml + '<div class="diff-scroll" id="diffScroll"><table class="diff-tbl is-split"><tbody>' + bodyHtml + "</tbody></table></div>",
-        firstCodeHunkId: firstCodeHunkId,
+        jumpTargetId: jumpTargetId,
       };
     }
 
     diff.hunks.forEach(function (h, hi) {
       var firstOp = h.ops[0];
-      var idAttr = hi === firstCodeIdx ? ' id="' + firstCodeHunkId + '"' : "";
-      var hdr = "@@ \u2212" + (firstOp.oldLn || 1) + " +" + (firstOp.newLn || 1) + " @@";
-      bodyHtml += '<tr class="r-hunk"' + idAttr + '><td colspan="4">' + hdr + "</td></tr>";
+      var idAttr = hi === jumpHunkIdx ? ' id="' + jumpTargetId + '"' : "";
+      bodyHtml += '<tr class="r-hunk"' + idAttr + '><td colspan="4">@@ &minus;' + (firstOp.oldLn || 1) + " +" + (firstOp.newLn || 1) + " @@</td></tr>";
       h.ops.forEach(function (op) {
         var rCls = op.type === "add" ? "r-add" : op.type === "del" ? "r-del" : "";
         var sym = op.type === "add" ? "+" : op.type === "del" ? "\u2212" : " ";
@@ -1021,73 +1233,183 @@
           "</tr>";
       });
     });
+
     return {
       html: headerHtml + '<div class="diff-scroll" id="diffScroll"><table class="diff-tbl"><tbody>' + bodyHtml + "</tbody></table></div>",
-      firstCodeHunkId: firstCodeHunkId,
+      jumpTargetId: jumpTargetId,
     };
   }
 
   function renderReasoningView(sp) {
     var r = state.run;
-    var tools = sp.tools && Object.keys(sp.tools).length
-      ? '<div class="tool-pills">' + Object.keys(sp.tools).map(function (k) {
-          return '<span class="badge">' + esc(k) + " \u00D7 " + sp.tools[k] + "</span>";
-        }).join("") + "</div>"
-      : '<p style="font-size:0.84rem;color:var(--muted)">No per-tool call breakdown logged on this step.</p>';
+    var parts = [];
+    var im = getInterventionMeta(sp);
 
-    var scoreLine = sp.best_before != null
-      ? fmtNum(sp.best_before) + " \u2192 " + fmtNum(sp.score) + " " + esc(r.score_key || "") + " (best after: " + fmtNum(sp.best_after) + ")"
-      : fmtNum(sp.score) + " " + esc(r.score_key || "");
+    if (sp.intervention_text) {
+      var memoKind = im ? im.kind : "review";
+      var memoTitle = sp.intervention_title || (im ? im.badge : "Injected prompt");
+      parts.push(
+        '<div class="log-card memo-card is-' + esc(memoKind) + '">' +
+          '<div class="log-card-title">' + esc(memoTitle) + "</div>" +
+          renderCleanMarkdown(sp.intervention_text) +
+        "</div>"
+      );
+    }
 
-    return (
-      '<div class="prose-card">' +
-        "<h4>Verifier outcome &amp; change summary</h4>" +
-        '<p class="mono" style="font-size:0.82rem;color:var(--ink);margin-bottom:0.5rem">' + scoreLine +
-          (sp.basin ? ' &middot; basin: <strong>' + esc(sp.basin) + "</strong>" : "") + "</p>" +
-        "<p>" + (sp.desc ? esc(sp.desc) : "No commit description recorded for this round.") + "</p>" +
-      "</div>" +
-      (sp.last_text
-        ? '<div class="prose-card"><h4>Final agent message</h4><pre>' + esc(sp.last_text) + "</pre></div>"
-        : "") +
-      '<div class="prose-card"><h4>Tool calls</h4>' + tools + "</div>"
+    if (sp.last_text && String(sp.last_text).trim()) {
+      parts.push(
+        '<div class="log-card">' +
+          '<div class="log-card-title">Round summary &amp; reasoning excerpt</div>' +
+          renderCleanMarkdown(sp.last_text) +
+        "</div>"
+      );
+    } else if (sp.desc && String(sp.desc).trim()) {
+      var spans = (r && r.spans) || [];
+      var curIdx = spans.findIndex(function (s) { return s.r === sp.r; });
+      var prevSp = curIdx > 0 ? spans[curIdx - 1] : null;
+      var transitionHtml = "";
+      if (prevSp && prevSp.basin && sp.basin && prevSp.basin !== sp.basin) {
+        transitionHtml =
+          '<div class="pill-list" style="margin-top:0.65rem">' +
+            '<span class="meta-pill is-transition">Basin transition: ' + esc(prettyBasin(prevSp.basin)) + " \u2192 " + esc(prettyBasin(sp.basin)) + "</span>" +
+          "</div>";
+      }
+      var refLinkHtml = "";
+      if (!sp.intervention_text && sp.r > 1) {
+        var refSp = findRunInterventionSpan(r);
+        if (refSp && refSp.r < sp.r) {
+          var refIm = getInterventionMeta(refSp);
+          if (refIm) {
+            refLinkHtml =
+              '<div class="memo-inline-link is-' + esc(refIm.kind) + '">' +
+                '<button type="button" class="memo-open-btn" id="jumpMemoRoundBtn" data-jump-r="' + refSp.r + '">' + esc(refIm.refBtn) + " &rarr;</button>" +
+              "</div>";
+          }
+        }
+      }
+      parts.push(
+        '<div class="log-card">' +
+          '<div class="log-card-title">Round summary</div>' +
+          '<div class="md-body"><p>' + esc(String(sp.desc).trim()) + "</p></div>" +
+          transitionHtml +
+          refLinkHtml +
+        "</div>"
+      );
+    }
+
+    var unitTxt = (r.score_unit_note || r.score_key) ? " " + prettyRunUnit(r, false) : "";
+    var outcomeMeta = [];
+    var hasSeparateBest = sp.score != null && sp.best_after != null && sp.score !== sp.best_after;
+    if (hasSeparateBest) {
+      outcomeMeta.push('<span class="meta-pill">Candidate: ' + esc(fmtNum(sp.score) + unitTxt) + "</span>");
+      outcomeMeta.push('<span class="meta-pill">Best so far: ' + esc(fmtNum(sp.best_after) + unitTxt) + "</span>");
+    } else if (sp.score != null) {
+      var lbl = sp.best_before != null
+        ? fmtNum(sp.best_before) + " \u2192 " + fmtNum(sp.score) + unitTxt
+        : fmtNum(sp.score) + unitTxt;
+      outcomeMeta.push('<span class="meta-pill">Score (best): ' + esc(lbl) + "</span>");
+    }
+    if (sp.outcome) outcomeMeta.push('<span class="meta-pill">Outcome: ' + esc(String(sp.outcome).replace(/_/g, " ")) + "</span>");
+    if (sp.diff_added != null && sp.diff_removed != null) {
+      var totDiff = sp.diff_lines != null ? sp.diff_lines : (Number(sp.diff_added) + Number(sp.diff_removed));
+      outcomeMeta.push('<span class="meta-pill">Diff lines: +' + esc(sp.diff_added) + " / \u2212" + esc(sp.diff_removed) + " (" + esc(totDiff) + " total)</span>");
+    } else if (sp.diff_lines != null) {
+      outcomeMeta.push('<span class="meta-pill">Changed lines: ' + esc(sp.diff_lines) + "</span>");
+    }
+    if (sp.basin) outcomeMeta.push('<span class="meta-pill">Basin: ' + esc(prettyBasin(sp.basin)) + "</span>");
+    if (sp.age != null) outcomeMeta.push('<span class="meta-pill">Session turn: ' + esc(sp.age) + "</span>");
+
+    parts.push(
+      '<div class="log-card">' +
+        '<div class="log-card-title">Verifier check</div>' +
+        '<div class="pill-list">' + outcomeMeta.join("") + "</div>" +
+      "</div>"
     );
+
+    var edited = (sp.edited || []).map(sanitizePath).filter(Boolean);
+    var toolKeys = sp.tools ? Object.keys(sp.tools) : [];
+    if (edited.length || toolKeys.length) {
+      var activityHtml = "";
+      if (edited.length) {
+        activityHtml += '<div class="pill-list" style="margin-bottom:' + (toolKeys.length ? "0.6rem" : "0") + '">' +
+          edited.map(function (f) { return '<span class="meta-pill">' + esc(f) + "</span>"; }).join("") +
+          "</div>";
+      }
+      if (toolKeys.length) {
+        activityHtml += '<div class="pill-list">' +
+          toolKeys.map(function (k) { return '<span class="meta-pill">' + esc(k) + " \u00D7 " + esc(sp.tools[k]) + "</span>"; }).join("") +
+          "</div>";
+      }
+      parts.push(
+        '<div class="log-card">' +
+          '<div class="log-card-title">Files &amp; tool calls</div>' +
+          activityHtml +
+        "</div>"
+      );
+    }
+
+    return '<div class="insp-scroll">' + parts.join("") + "</div>";
   }
 
-  function renderTelemetryView(sp) {
+  function renderMetricsView(sp) {
     var r = state.run;
-    var pairs = [
-      ["round", sp.r],
-      ["candidate", sp.cand || "n/a"],
-      ["model", r.model || "n/a"],
-      ["session", sp.sess || "n/a"],
-      ["session_age", sp.age != null ? "turn " + sp.age : "n/a"],
-      ["stall_streak", sp.streak != null ? sp.streak : "n/a"],
-      ["outcome", sp.outcome || sp.status || "n/a"],
-      ["score", sp.score != null ? fmtNum(sp.score) + " " + (r.score_key || "") : "n/a"],
-      ["best_after", sp.best_after != null ? fmtNum(sp.best_after) + " " + (r.score_key || "") : "n/a"],
-      ["delta", sp.delta != null ? (sp.delta > 0 ? "+" : "\u2212") + fmtNum(Math.abs(sp.delta)) : "n/a"],
-      ["generated_tokens", sp.out != null ? fmtTok(sp.out) : "n/a"],
-      ["thinking_tokens", sp.thk != null ? fmtTok(sp.thk) : "n/a"],
-      ["cumulative_W", sp.cum_w != null ? fmtTok(sp.cum_w) : "n/a"],
-      ["round_cost_usd", sp.usd != null ? "$" + Number(sp.usd).toFixed(4) : "n/a"],
-      ["cumulative_usd", sp.cum_usd != null ? "$" + Number(sp.cum_usd).toFixed(2) : "n/a"],
-      ["api_calls", sp.api != null ? sp.api : "n/a"],
-      ["duration", sp.dur_s != null ? fmtDur(sp.dur_s) : "n/a"],
-      ["diff_lines", sp.diff_lines != null ? sp.diff_lines : "n/a"],
-      ["refreshed", sp.refreshed ? "yes" : "no"],
-      ["compacted", sp.comp ? "yes" : "no"],
-      ["edited_files", (sp.edited && sp.edited.length) ? sp.edited.join(", ") : "none"],
-    ];
-    return (
-      '<div class="prose-card">' +
-        "<h4>Round telemetry ledger</h4>" +
+    var cards = [];
+
+    // Token breakdown bar when out/thk exist
+    if (sp.out != null && sp.out > 0) {
+      var thk = Math.min(sp.out, sp.thk || 0);
+      var vis = Math.max(0, sp.out - thk);
+      var pctThk = Math.round((thk / sp.out) * 100);
+      var pctVis = 100 - pctThk;
+      cards.push(
+        '<div class="log-card">' +
+          '<div class="log-card-title">Generated token split (this round)</div>' +
+          '<div class="tok-bar-wrap">' +
+            '<div class="tok-bar">' +
+              '<div class="tok-seg-thk" style="width:' + pctThk + '%"></div>' +
+              '<div class="tok-seg-vis" style="width:' + pctVis + '%"></div>' +
+            "</div>" +
+            '<div class="tok-bar-leg">' +
+              '<span><span class="tok-dot" style="background:var(--c-blue)"></span>Thinking: ' + esc(fmtTok(thk)) + " (" + pctThk + "%)</span>" +
+              '<span><span class="tok-dot" style="background:var(--c-teal)"></span>Visible output: ' + esc(fmtTok(vis)) + " (" + pctVis + "%)</span>" +
+            "</div>" +
+          "</div>" +
+        "</div>"
+      );
+    }
+
+    var pairs = [];
+    function add(k, v) { if (v !== null && v !== undefined && v !== "") pairs.push([k, v]); }
+    add("Generated tokens", sp.out != null ? fmtTok(sp.out) : null);
+    add("Thinking tokens", sp.thk != null ? fmtTok(sp.thk) : null);
+    add("Cumulative W", sp.cum_w != null ? fmtTok(sp.cum_w) : null);
+    add("Session turn age", sp.age != null ? "turn " + sp.age : null);
+    add("Stall streak", sp.streak != null ? String(sp.streak) : null);
+    add("Round cost", sp.usd != null ? "$" + Number(sp.usd).toFixed(4) : null);
+    add("Cumulative cost", sp.cum_usd != null ? "$" + Number(sp.cum_usd).toFixed(2) : null);
+    add("API calls", sp.api != null ? String(sp.api) : null);
+    add("Wall duration", sp.dur_s != null ? fmtDur(sp.dur_s) : null);
+    add("Diff lines", (sp.diff_added != null && sp.diff_removed != null)
+      ? ("+" + sp.diff_added + " / \u2212" + sp.diff_removed + " (" + (sp.diff_lines != null ? sp.diff_lines : (Number(sp.diff_added) + Number(sp.diff_removed))) + ")")
+      : (sp.diff_lines != null ? String(sp.diff_lines) : null));
+    add("Candidate score", sp.score != null ? fmtNum(sp.score) + ((r.score_unit_note || r.score_key) ? " " + prettyRunUnit(r, false) : "") : null);
+    if (sp.best_after != null && sp.best_after !== sp.score) {
+      add("Best so far", fmtNum(sp.best_after) + ((r.score_unit_note || r.score_key) ? " " + prettyRunUnit(r, false) : ""));
+    }
+    add("Model", prettyModel(r.model || ""));
+
+    cards.push(
+      '<div class="log-card">' +
+        '<div class="log-card-title">Round telemetry</div>' +
         '<div class="kv-grid">' +
           pairs.map(function (p) {
-            return '<div class="kv-row"><span class="kv-k">' + esc(p[0]) + '</span><span class="kv-v">' + esc(p[1]) + "</span></div>";
+            return '<div class="kv-cell"><div class="kv-k">' + esc(p[0]) + '</div><div class="kv-v">' + esc(p[1]) + "</div></div>";
           }).join("") +
         "</div>" +
       "</div>"
     );
+
+    return '<div class="insp-scroll">' + cards.join("") + "</div>";
   }
 
   function renderInspector() {
@@ -1095,17 +1417,96 @@
     var sp = getSpan(state.round);
     if (!r || !sp) return;
 
-    var statusTxt = sp.r === 0 ? " \u00B7 Baseline" : sp.nb ? " \u00B7 New best" : sp.refreshed ? " \u00B7 Refreshed" : sp.outcome === "unchanged" ? " \u00B7 Stopped" : " \u00B7 Attempt";
-    $("inspTitle").textContent = "Round " + sp.r + statusTxt;
+    var visible = getFilteredSpans(state.filter);
+    var visIdx = visible.findIndex(function (s) { return s.r === sp.r; });
 
-    var metaEl = $("inspMeta");
-    var modelHuman = prettyModel(r.model || "");
-    var metaParts = [esc(r.task || ""), '<span title="' + esc(r.model || "") + '">' + esc(modelHuman) + "</span>"];
-    if (sp.score != null) metaParts.push(esc(fmtNum(sp.score) + " " + (r.score_key || "")));
-    if (sp.cum_w != null) metaParts.push("W = " + esc(fmtTok(sp.cum_w)));
-    metaEl.innerHTML = metaParts.join(" &middot; ");
+    // Clean header bar distinguishing candidate score vs best-so-far when they differ (e.g. to-14 r15)
+    var unitLbl = (r.score_unit_note || r.score_key) ? " " + prettyRunUnit(r, false) : "";
+    var headScorePart = "";
+    if (sp.score != null && sp.best_after != null && sp.score !== sp.best_after) {
+      headScorePart = " \u00B7 Candidate " + fmtNum(sp.score) + unitLbl + " \u00B7 Best so far " + fmtNum(sp.best_after);
+    } else if (sp.score != null) {
+      headScorePart = " \u00B7 " + fmtNum(sp.score) + unitLbl;
+    }
+    $("inspTitle").textContent = "Round " + sp.r + headScorePart;
+
+    var deltaPill = $("inspDeltaPill");
+    if (deltaPill) {
+      if (sp.delta != null && sp.delta !== 0) {
+        var good = r.lower_is_better ? sp.delta < 0 : sp.delta > 0;
+        var sign = sp.delta > 0 ? "+" : "\u2212";
+        deltaPill.textContent = sign + fmtNum(Math.abs(sp.delta));
+        deltaPill.className = "insp-delta-pill " + (good ? "is-good" : "is-bad");
+        deltaPill.hidden = false;
+      } else {
+        deltaPill.hidden = true;
+      }
+    }
+
+    var im = getInterventionMeta(sp);
+    var statusPill = $("inspStatusPill");
+    if (statusPill) {
+      var stLabel = "", stCls = "insp-status-pill";
+      if (sp.r === 0) stLabel = "Baseline";
+      else if (im) { stLabel = im.badge; stCls += " " + im.pillCls; }
+      else if (sp.refreshed) { stLabel = "Context refreshed"; stCls += " is-ref"; }
+      else if (sp.nb) { stLabel = "New best"; stCls += " is-best"; }
+      else if (sp.outcome === "unchanged") stLabel = "No edit";
+      statusPill.textContent = stLabel;
+      statusPill.className = stCls;
+      statusPill.hidden = !stLabel;
+    }
+
+    var logOnlyBadge = $("inspLogOnlyBadge");
+    if (logOnlyBadge) {
+      logOnlyBadge.hidden = Boolean(r.has_code) || String(r.id || "").indexOf("custom-") === 0;
+    }
+
+    var prevBtn = $("prevRoundBtn"), nextBtn = $("nextRoundBtn");
+    if (prevBtn) prevBtn.disabled = visIdx <= 0;
+    if (nextBtn) nextBtn.disabled = visIdx < 0 || visIdx >= visible.length - 1;
+
+    // Full untruncated round note box
+    var noteBox = $("inspNote");
+    var noteTxt = $("inspNoteText");
+    var basinEl = $("inspBasin");
+    var fullDesc = sp.desc ? String(sp.desc).trim() : "";
+    if (noteBox && noteTxt) {
+      if (fullDesc) {
+        noteTxt.textContent = fullDesc;
+        noteBox.hidden = false;
+      } else {
+        noteBox.hidden = true;
+      }
+    }
+    if (basinEl) {
+      if (sp.basin) {
+        basinEl.textContent = "Basin: " + prettyBasin(sp.basin);
+        basinEl.className = "basin-pill" + (sp.basin === "devfree" ? " is-devfree" : "");
+        basinEl.hidden = false;
+      } else {
+        basinEl.hidden = true;
+      }
+    }
+
+    // Smart adaptive tabs: hide Code diff if no code; hide Metrics if no telemetry
+    var metricsOk = hasMetrics(r);
+    if (!r.has_code && state.tab === "diff") state.tab = "reasoning";
+    if (!metricsOk && state.tab === "telemetry") state.tab = r.has_code ? "diff" : "reasoning";
+
+    // Honest dynamic label for the second inspector tab
+    var hasReasoning = Boolean(sp.last_text && String(sp.last_text).trim());
+    var secondTabLabel = hasReasoning
+      ? "Reasoning excerpt & log"
+      : sp.intervention_text
+        ? (im ? im.tabLabel : "Review memo & log")
+        : "Round summary & log";
 
     document.querySelectorAll("#inspTabSeg button").forEach(function (b) {
+      var hide = (b.dataset.tab === "diff" && !r.has_code) || (b.dataset.tab === "telemetry" && !metricsOk);
+      b.hidden = hide;
+      b.style.display = hide ? "none" : "";
+      if (b.dataset.tab === "reasoning") b.textContent = secondTabLabel;
       b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
     });
 
@@ -1120,9 +1521,9 @@
       var sel = $("diffBaseSelect");
       if (sel) {
         sel.innerHTML =
-          '<option value="prev">Previous round</option>' +
-          '<option value="prev_best">Previous best</option>' +
-          '<option value="baseline">Round 0 baseline</option>';
+          '<option value="prev">vs. Previous round</option>' +
+          '<option value="prev_best">vs. Previous best</option>' +
+          '<option value="baseline">vs. Round 0 baseline</option>';
         sel.value = state.diffBase;
       }
     }
@@ -1131,134 +1532,301 @@
     if (state.tab === "diff") {
       var res = renderDiffView(sp);
       body.innerHTML = res.html;
-      if (res.firstCodeHunkId) {
-        var jumpBtn = $("jumpCodeHunkBtn");
+      if (res.jumpTargetId) {
+        var jumpBtn = $("jumpChangeBtn");
         var scrollBox = $("diffScroll");
-        var targetRow = $(res.firstCodeHunkId);
-        var scrollToCode = function () {
-          if (scrollBox && targetRow) {
-            scrollBox.scrollTop = Math.max(0, targetRow.offsetTop - 8);
-          }
-        };
-        if (jumpBtn) jumpBtn.addEventListener("click", scrollToCode);
-        if (state.autoScrollCodeHunk) {
-          state.autoScrollCodeHunk = false;
-          requestAnimationFrame(scrollToCode);
+        var targetRow = $(res.jumpTargetId);
+        if (jumpBtn && scrollBox && targetRow) {
+          jumpBtn.addEventListener("click", function () {
+            var boxRect = scrollBox.getBoundingClientRect();
+            var rowRect = targetRow.getBoundingClientRect();
+            scrollBox.scrollTop = Math.max(0, scrollBox.scrollTop + (rowRect.top - boxRect.top) - 8);
+          });
         }
       }
     } else if (state.tab === "reasoning") {
       body.innerHTML = renderReasoningView(sp);
     } else {
-      body.innerHTML = renderTelemetryView(sp);
+      body.innerHTML = renderMetricsView(sp);
     }
 
-    body.querySelectorAll("button[data-jump]").forEach(function (b) {
-      b.addEventListener("click", function () { selectRun(b.dataset.jump, null, true); });
-    });
+    // Wire memo banner & inline memo links cleanly
+    var openMemoBtn = $("openMemoTabBtn");
+    if (openMemoBtn) {
+      openMemoBtn.addEventListener("click", function () {
+        state.tab = "reasoning";
+        renderInspector();
+      });
+    }
+    var jumpMemoBtn = $("jumpMemoRoundBtn");
+    if (jumpMemoBtn) {
+      jumpMemoBtn.addEventListener("click", function () {
+        var targetR = Number(jumpMemoBtn.dataset.jumpR);
+        state.tab = "reasoning";
+        selectRound(targetR, true);
+      });
+    }
   }
 
   function selectRound(rNum, scrollList) {
     state.round = rNum;
-    state.autoScrollCodeHunk = false;
+    if (state.filter !== "all") {
+      var vis = getFilteredSpans(state.filter);
+      if (!vis.some(function (s) { return s.r === rNum; })) {
+        state.filter = "all";
+        document.querySelectorAll("#filterSeg button").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.dataset.f === "all"));
+        });
+      }
+    }
     syncUrl();
     renderScoreChart();
-    renderEffortChart();
     renderTimeline(scrollList);
     renderInspector();
   }
 
   function stepRound(dir) {
-    var spans = (state.run && state.run.spans) || [];
-    if (!spans.length) return;
-    var idx = spans.findIndex(function (s) { return s.r === state.round; });
-    var next = Math.max(0, Math.min(spans.length - 1, (idx < 0 ? 0 : idx) + dir));
-    selectRound(spans[next].r, true);
+    var visible = getFilteredSpans(state.filter);
+    if (!visible.length) return;
+    var idx = visible.findIndex(function (s) { return s.r === state.round; });
+    var next = idx < 0 ? 0 : Math.max(0, Math.min(visible.length - 1, idx + dir));
+    selectRound(visible[next].r, true);
   }
 
   function renderAll() {
-    renderKpis();
+    renderSummaryBar();
     renderScoreChart();
-    renderEffortChart();
     renderTimeline(true);
     renderInspector();
   }
 
   /* ------------------------------------------------------------------------
-     Custom Local JSON / JSONL Uploader
+     Local JSON / JSONL Upload Support (Safe Validation + Higher-Is-Better)
      ------------------------------------------------------------------------ */
-  function parseCustomUpload(text, filename) {
-    var trimmed = text.trim();
-    var obj;
-    if (trimmed.startsWith("{")) {
-      obj = JSON.parse(trimmed);
-      if (obj.spans && Array.isArray(obj.spans)) {
-        obj.id = "custom-" + Date.now();
-        obj.group = "Uploaded custom runs";
-        if (!obj.title) obj.title = filename;
-        return obj;
-      }
+  function normalizeUploadedSpan(d, idx) {
+    function numOrNull(v) {
+      if (v === null || v === undefined || v === "") return null;
+      var n = Number(v);
+      return Number.isFinite(n) ? n : null;
     }
-    var lines = trimmed.split("\n").filter(Boolean);
-    var spans = lines.map(function (ln, idx) {
-      var d = JSON.parse(ln);
-      var sc = d.score != null ? Number(d.score) : (d.best_after != null ? Number(d.best_after) : null);
-      return {
-        r: d.r != null ? Number(d.r) : idx,
-        cand: d.cand || "r" + idx,
-        sess: d.sess || "s1",
-        age: d.age != null ? Number(d.age) : idx,
-        streak: d.streak || 0,
-        out: d.out != null ? Number(d.out) : null,
-        thk: d.thk != null ? Number(d.thk) : null,
-        cum_w: d.cum_w != null ? Number(d.cum_w) : null,
-        usd: d.usd != null ? Number(d.usd) : null,
-        score: sc,
-        best_after: d.best_after != null ? Number(d.best_after) : sc,
-        delta: d.delta != null ? Number(d.delta) : null,
-        nb: Boolean(d.nb || d.new_best),
-        refreshed: Boolean(d.refreshed),
-        outcome: d.outcome || (d.nb ? "new_best" : "edited_nogain"),
-        desc: d.desc || d.summary || "",
-        last_text: d.last_text || "",
-        code: d.code || null,
-        diff_lines: d.diff_lines != null ? Number(d.diff_lines) : null,
-        edited: d.edited || [],
-        tools: d.tools || {},
-      };
+    var rVal = numOrNull(d.r != null ? d.r : d.round);
+    var sc = numOrNull(d.score != null ? d.score : (d.search_score != null ? d.search_score : d.sealed_score));
+    var ba = numOrNull(d.best_after);
+    var outTok = numOrNull(d.out != null ? d.out : d.output_tokens);
+    var thkTok = numOrNull(d.thk != null ? d.thk : d.thinking_tokens);
+    var genTok = numOrNull(d.generated_tokens);
+    if (outTok == null && thkTok == null && genTok != null) outTok = genTok;
+    var outcomeStr = d.outcome
+      ? String(d.outcome)
+      : (d.status && String(d.status) !== "ok"
+          ? String(d.status)
+          : (d.changed === false ? "unchanged" : ((d.nb || d.new_best) ? "new_best" : "edited_nogain")));
+    return {
+      r: rVal != null ? rVal : idx,
+      age: numOrNull(d.age != null ? d.age : d.session_age) != null ? numOrNull(d.age != null ? d.age : d.session_age) : idx,
+      streak: numOrNull(d.streak != null ? d.streak : d.losing_streak) != null ? numOrNull(d.streak != null ? d.streak : d.losing_streak) : 0,
+      out: outTok,
+      thk: thkTok,
+      _gen: genTok != null ? genTok : ((outTok != null || thkTok != null) ? ((outTok || 0) + (thkTok || 0)) : null),
+      cum_w: numOrNull(d.cum_w),
+      usd: numOrNull(d.usd != null ? d.usd : d.cost_usd),
+      cum_usd: numOrNull(d.cum_usd),
+      api: numOrNull(d.api),
+      dur_s: numOrNull(d.dur_s != null ? d.dur_s : d.duration_s),
+      score: sc,
+      best_before: numOrNull(d.best_before),
+      best_after: ba,
+      delta: numOrNull(d.delta),
+      nb: Boolean(d.nb || d.new_best),
+      refreshed: Boolean(d.refreshed),
+      comp: Boolean(d.comp),
+      review_injected: Boolean(d.review_injected),
+      intervention_kind: d.intervention_kind ? String(d.intervention_kind) : null,
+      intervention_title: d.intervention_title ? String(d.intervention_title) : null,
+      intervention_text: d.intervention_text ? String(d.intervention_text) : null,
+      outcome: outcomeStr,
+      basin: d.basin ? String(d.basin) : null,
+      desc: d.desc != null ? String(d.desc) : (d.description != null ? String(d.description) : (d.summary != null ? String(d.summary) : "")),
+      last_text: d.last_text != null ? String(d.last_text) : "",
+      code: typeof d.code === "string" ? d.code : null,
+      diff_lines: numOrNull(d.diff_lines),
+      diff_added: numOrNull(d.diff_added),
+      diff_removed: numOrNull(d.diff_removed),
+      edited: Array.isArray(d.edited) ? d.edited.map(String) : [],
+      tools: (d.tools && typeof d.tools === "object" && !Array.isArray(d.tools)) ? d.tools : {},
+      _sid: d.session_id ? String(d.session_id) : null,
+    };
+  }
+
+  function inferLowerIsBetter(rawRows, spans) {
+    for (var i = 0; i < rawRows.length; i++) {
+      if (rawRows[i].lower_is_better !== undefined) return Boolean(rawRows[i].lower_is_better);
+    }
+    var taskHint = String((rawRows[0] && rawRows[0].task) || "").toLowerCase();
+    if (taskHint.indexOf("ahc") >= 0) return false;
+    if (taskHint === "vliw" || taskHint === "telemetry" || taskHint === "nanochat") return true;
+    var nbDeltas = spans.filter(function (s) { return s.nb && s.delta != null && s.delta !== 0; }).map(function (s) { return s.delta; });
+    if (nbDeltas.length) {
+      if (nbDeltas.every(function (d) { return d > 0; })) return false;
+      if (nbDeltas.every(function (d) { return d < 0; })) return true;
+    }
+    var bas = spans.map(function (s) { return s.best_after; }).filter(function (v) { return v != null; });
+    if (bas.length >= 2) {
+      if (bas[bas.length - 1] > bas[0]) return false;
+      if (bas[bas.length - 1] < bas[0]) return true;
+    }
+    var nbScores = [];
+    spans.forEach(function (s) { if (s.nb && s.score != null) nbScores.push(s.score); });
+    if (nbScores.length >= 2) {
+      if (nbScores[nbScores.length - 1] > nbScores[0]) return false;
+      if (nbScores[nbScores.length - 1] < nbScores[0]) return true;
+    }
+    return true;
+  }
+
+  function finalizeUploadedSpans(spans, lowerIsBetter) {
+    var runningBest = null;
+    var cumW = 0, hasAnyW = false;
+    var cumUsd = 0, hasAnyUsd = false;
+    var prevSid = null;
+    var sessions = 1;
+    spans.forEach(function (s, i) {
+      if (s._sid) {
+        if (prevSid && s._sid !== prevSid) {
+          s.refreshed = true;
+          sessions += 1;
+        }
+        prevSid = s._sid;
+      }
+      if (s._gen != null) {
+        cumW += s._gen;
+        hasAnyW = true;
+      }
+      if (s.cum_w == null && hasAnyW) s.cum_w = cumW;
+      if (s.usd != null) {
+        cumUsd += s.usd;
+        hasAnyUsd = true;
+      }
+      if (s.cum_usd == null && hasAnyUsd) s.cum_usd = Math.round(cumUsd * 10000) / 10000;
+      if (s.best_before == null && runningBest != null) s.best_before = runningBest;
+      if (s.score != null) {
+        if (runningBest === null) runningBest = s.score;
+        else if (lowerIsBetter ? s.score < runningBest : s.score > runningBest) runningBest = s.score;
+      }
+      if (s.best_after == null) s.best_after = runningBest;
+      else runningBest = s.best_after;
+      if (s.delta == null && s.score != null && s.best_before != null) {
+        s.delta = Math.round((s.score - s.best_before) * 1000) / 1000;
+      }
+      delete s._gen;
+      delete s._sid;
     });
+    return sessions;
+  }
+
+  function parseCustomUpload(text, filename) {
+    var trimmed = String(text || "").trim();
+    if (!trimmed) throw new Error("Uploaded file is empty.");
+
+    // 1. Try single JSON run object first (never crash JSONL files that also begin with "{")
+    var parsedObj = null;
+    try {
+      var candidate = JSON.parse(trimmed);
+      if (candidate && typeof candidate === "object" && !Array.isArray(candidate) && Array.isArray(candidate.spans)) {
+        parsedObj = candidate;
+      }
+    } catch (e) {
+      parsedObj = null;
+    }
+
+    if (parsedObj) {
+      if (!parsedObj.spans.length) throw new Error("Uploaded JSON contains an empty spans array.");
+      var cleanSpans = parsedObj.spans.map(normalizeUploadedSpan);
+      var lib = parsedObj.lower_is_better !== undefined ? Boolean(parsedObj.lower_is_better) : inferLowerIsBetter([parsedObj], cleanSpans);
+      var sessObj = finalizeUploadedSpans(cleanSpans, lib);
+      var scoresObj = cleanSpans.map(function (s) { return s.best_after; }).filter(function (v) { return v != null; });
+      var bestObj = scoresObj.length ? (lib ? Math.min.apply(null, scoresObj) : Math.max.apply(null, scoresObj)) : null;
+      var roundCountObj = cleanSpans[0].r === 0 ? Math.max(0, cleanSpans.length - 1) : cleanSpans.length;
+      return {
+        id: "custom-" + Date.now(),
+        group: "Uploaded custom runs",
+        title: parsedObj.title ? String(parsedObj.title) : ("Custom \u00B7 " + filename),
+        task: parsedObj.task ? String(parsedObj.task) : "Custom upload",
+        model: parsedObj.model ? String(parsedObj.model) : "local",
+        score_key: parsedObj.score_key ? String(parsedObj.score_key) : "score",
+        score_unit_note: parsedObj.score_unit_note ? String(parsedObj.score_unit_note) : null,
+        lower_is_better: lib,
+        floor: parsedObj.floor != null && Number.isFinite(Number(parsedObj.floor)) ? Number(parsedObj.floor) : null,
+        floor_label: parsedObj.floor_label ? String(parsedObj.floor_label) : null,
+        has_code: parsedObj.has_code !== undefined ? Boolean(parsedObj.has_code) : cleanSpans.some(function (s) { return Boolean(s.code); }),
+        code_file: parsedObj.code_file ? String(parsedObj.code_file) : filename,
+        summary: Object.assign({
+          rounds: roundCountObj,
+          baseline: scoresObj[0] != null ? scoresObj[0] : null,
+          best: bestObj,
+          new_bests: cleanSpans.filter(function (s) { return s.nb; }).length,
+          sessions: sessObj,
+        }, parsedObj.summary || {}),
+        spans: cleanSpans,
+      };
+    }
+
+    // 2. Parse line-delimited JSONL (supports published HF rounds.jsonl natively)
+    var lines = trimmed.split(/\r?\n/).map(function (ln) { return ln.trim(); }).filter(Boolean);
+    if (!lines.length) throw new Error("Uploaded file has no JSONL records.");
+    var rawRows = lines.map(function (ln, idx) {
+      try {
+        var row = JSON.parse(ln);
+        if (!row || typeof row !== "object") throw new Error("Row is not a JSON object");
+        return row;
+      } catch (err) {
+        throw new Error("Line " + (idx + 1) + ": " + err.message);
+      }
+    });
+
+    var spans = rawRows.map(normalizeUploadedSpan);
+    if (!spans.length) throw new Error("Uploaded JSONL contains no valid round spans.");
+
+    var lowerIsBetter = inferLowerIsBetter(rawRows, spans);
+    var sessCount = finalizeUploadedSpans(spans, lowerIsBetter);
+
     var scores = spans.map(function (s) { return s.best_after; }).filter(function (v) { return v != null; });
+    var bestScore = scores.length ? (lowerIsBetter ? Math.min.apply(null, scores) : Math.max.apply(null, scores)) : null;
+    var firstKey = rawRows[0].score_key ? String(rawRows[0].score_key) : (String(rawRows[0].task || "").toLowerCase() === "ahc014" ? "mean_score" : "score");
+    var roundCount = spans[0].r === 0 ? Math.max(0, spans.length - 1) : spans.length;
+    var runLabel = rawRows[0].run_uid ? String(rawRows[0].run_uid) : (rawRows[0].run_id ? String(rawRows[0].run_id) : filename);
+
     return {
       id: "custom-" + Date.now(),
       group: "Uploaded custom runs",
-      title: "Custom \u00B7 " + filename,
-      task: "Custom upload",
-      model: "local",
-      score_key: "score",
-      lower_is_better: true,
+      title: "Custom \u00B7 " + runLabel,
+      task: rawRows[0].task ? String(rawRows[0].task) : "Custom upload",
+      model: rawRows[0].model ? String(rawRows[0].model) : "local",
+      score_key: firstKey,
+      lower_is_better: lowerIsBetter,
       floor: null,
       has_code: spans.some(function (s) { return Boolean(s.code); }),
       code_file: filename,
       summary: {
-        rounds: Math.max(0, spans.length - 1),
+        rounds: roundCount,
         baseline: scores[0] != null ? scores[0] : null,
-        best: scores.length ? Math.min.apply(null, scores) : null,
+        best: bestScore,
         new_bests: spans.filter(function (s) { return s.nb; }).length,
-        sessions: 1,
+        sessions: sessCount,
       },
       spans: spans,
     };
   }
 
   /* ------------------------------------------------------------------------
-     Event Wiring & Boot
+     Events & Boot
      ------------------------------------------------------------------------ */
   function bindEvents() {
     var sel = $("runSelect");
-    if (sel) sel.addEventListener("change", function () { selectRun(sel.value, null, true); });
+    if (sel) sel.addEventListener("change", function () { selectRun(sel.value, null); });
 
     document.querySelectorAll("#axisXSeg button").forEach(function (b) {
       b.addEventListener("click", function () {
-        if (b.disabled) return;
         state.axisX = b.dataset.x;
         renderScoreChart();
       });
@@ -1274,7 +1842,13 @@
     document.querySelectorAll("#filterSeg button").forEach(function (b) {
       b.addEventListener("click", function () {
         state.filter = b.dataset.filter;
-        renderTimeline(false);
+        var visible = getFilteredSpans(state.filter);
+        if (visible.length && !visible.some(function (s) { return s.r === state.round; })) {
+          selectRound(visible[0].r, false);
+        } else {
+          renderTimeline(false);
+          renderInspector();
+        }
       });
     });
 
@@ -1312,19 +1886,24 @@
     });
 
     var up = $("customUpload");
+    var errBox = $("uploadError");
     if (up) {
       up.addEventListener("change", function () {
         var f = up.files && up.files[0];
         if (!f) return;
+        if (errBox) { errBox.hidden = true; errBox.textContent = ""; }
         var reader = new FileReader();
         reader.onload = function () {
           try {
             var parsed = parseCustomUpload(String(reader.result || ""), f.name);
             cache.set(parsed.id, parsed);
             state.manifest.unshift(parsed);
-            selectRun(parsed.id, null, false);
+            selectRun(parsed.id, null);
           } catch (err) {
-            alert("Could not parse uploaded JSON: " + err.message);
+            if (errBox) {
+              errBox.textContent = "Could not load " + f.name + ": " + err.message;
+              errBox.hidden = false;
+            }
           }
         };
         reader.readAsText(f);
@@ -1343,7 +1922,7 @@
     var reqRound = reqRoundRaw !== null && reqRoundRaw !== "" && !Number.isNaN(Number(reqRoundRaw)) ? Number(reqRoundRaw) : null;
 
     var startId = state.manifest.some(function (r) { return r.id === reqRun; }) ? reqRun : "tel-tr-14";
-    selectRun(startId, reqRound, true);
+    selectRun(startId, reqRound);
   }
 
   if (document.readyState === "loading") {
