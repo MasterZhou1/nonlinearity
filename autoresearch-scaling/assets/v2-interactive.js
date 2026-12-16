@@ -737,7 +737,7 @@
             ? "stopped @ " + sesStopX.toFixed(2) + "M"
             : "stopped @ r" + Math.round(sesStopX));
 
-      var refStr = refVal !== null ? fmtCyc(refVal) : "\u2014";
+      var refStr = refVal !== null ? fmtCyc(refVal) : "n/a";
 
       var footStr = "";
       if (currentMode === "rounds") {
@@ -795,7 +795,10 @@
 
     hitRect.addEventListener("pointermove", updateHover);
     hitRect.addEventListener("pointerdown", updateHover);
-    svg.addEventListener("pointerleave", hideHover);
+    svg.addEventListener("pointerleave", function (e) {
+      if (e && e.pointerType && e.pointerType !== "mouse") return;
+      hideHover();
+    });
 
     function setState(nextMode, nextScale, animate) {
       if (nextMode === currentMode && nextScale === currentScale && animate) return;
@@ -968,7 +971,7 @@
         var hi = Math.min(MAX, it.val + it.se);
         var wl = ((lo / MAX) * 100).toFixed(2) + "%";
         var ww = (((hi - lo) / MAX) * 100).toFixed(2) + "%";
-        var subVal = it.se > 0 ? "\u00B1" + it.se + "% SE" : "ref (+40.6 cyc, 10 rds)";
+        var subVal = it.se > 0 ? "\u00B1" + it.se + "% SE" : "ref (+40.6 cyc)";
 
         html +=
           '<button type="button" class="reach-row' + (idx === 0 ? " is-active" : "") + '" data-idx="' + idx + '">' +
@@ -1373,8 +1376,8 @@
 
       if (subEl) {
         subEl.textContent = isUnaided
-          ? "988 Telemetry compressors (PCA: 18.7% & 9.9% variance) \u00B7 single unaided Haiku session (tw-14) over 30 rounds"
-          : "988 Telemetry compressors (PCA: 18.7% & 9.9% variance) \u00B7 8 paired stalled starts over 15 fresh rounds";
+          ? "988 Telemetry compressors \u00B7 single unaided Haiku session (tw-14) over 30 rounds"
+          : "988 Telemetry compressors \u00B7 8 paired stalled starts over 15 fresh rounds";
       }
 
       rankLbl.textContent = "Row-by-row \u00B7 " + arm.snapshot_pcts.rank + "%";
@@ -1438,7 +1441,7 @@
               }, trajG);
               (function (stepObj, sx, sy) {
                 dk.addEventListener("pointerenter", function () { showRunPill(run, stepObj, sx, sy); });
-                dk.addEventListener("pointerleave", hidePill);
+                dk.addEventListener("pointerleave", function (e) { if (!e || !e.pointerType || e.pointerType === "mouse") hidePill(); });
               })(sk, xPx(sk[1]), yPx(sk[2]));
             }
           }
@@ -1454,7 +1457,7 @@
           style: "cursor:pointer",
         }, trajG);
         tNode.addEventListener("pointerenter", function () { showRunPill(run, st0, x0, y0); });
-        tNode.addEventListener("pointerleave", hidePill);
+        tNode.addEventListener("pointerleave", function (e) { if (!e || !e.pointerType || e.pointerType === "mouse") hidePill(); });
 
         // Current round endpoint (star if device-free, circle otherwise)
         var cx = xPx(cur[1]), cy = yPx(cur[2]);
@@ -1485,7 +1488,7 @@
           }, trajG);
         }
         endNode.addEventListener("pointerenter", function () { showRunPill(run, cur, cx, cy); });
-        endNode.addEventListener("pointerleave", hidePill);
+        endNode.addEventListener("pointerleave", function (e) { if (!e || !e.pointerType || e.pointerType === "mouse") hidePill(); });
       });
 
       // Clean focal run annotation in empty lower-right zone
@@ -1591,32 +1594,49 @@
       });
     }
 
+    function startPlay() {
+      var arm = IM.arms[currentArm];
+      var loR = armMinRound(arm), hiR = armMaxRound(arm);
+      if (currentRound >= hiR) {
+        currentRound = loR;
+        render();
+      }
+      var stepMs = (hiR - loR) > 20 ? (REDUCED ? 320 : 175) : (REDUCED ? 500 : 310);
+      playTimer = setInterval(function () {
+        if (currentRound >= hiR) {
+          stopPlay();
+          return;
+        }
+        currentRound += 1;
+        render();
+      }, stepMs);
+      syncPlayBtnLabel();
+    }
+
     if (playBtn) {
       playBtn.addEventListener("click", function () {
         if (playTimer) {
           stopPlay();
           return;
         }
-        var arm = IM.arms[currentArm];
-        var loR = armMinRound(arm), hiR = armMaxRound(arm);
-        if (currentRound >= hiR) {
-          currentRound = loR;
-          render();
-        }
-        var stepMs = (hiR - loR) > 20 ? (REDUCED ? 320 : 175) : (REDUCED ? 500 : 310);
-        playTimer = setInterval(function () {
-          if (currentRound >= hiR) {
-            stopPlay();
-            return;
-          }
-          currentRound += 1;
-          render();
-        }, stepMs);
-        syncPlayBtnLabel();
+        startPlay();
       });
     }
 
     setArm("haiku");
+    if (!REDUCED && "IntersectionObserver" in window) {
+      currentRound = 0;
+      render();
+      var autoPlayed = false;
+      var obsIdea = new IntersectionObserver(function (entries) {
+        if (!autoPlayed && entries.some(function (en) { return en.isIntersecting; })) {
+          autoPlayed = true;
+          obsIdea.disconnect();
+          if (currentArm === "haiku" && currentRound === 0) startPlay();
+        }
+      }, { threshold: 0.35 });
+      obsIdea.observe(host);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -1844,10 +1864,6 @@
             class: "svg-sublbl", x: (fx32 - 6).toFixed(1), y: (fy32 + 36).toFixed(1),
             "text-anchor": "middle", fill: "var(--c-blue)",
           }, svg, "N \u2264 16 subset fit (11.95)");
-          svgEl("text", {
-            class: "svg-sublbl", x: (fx32 - 6).toFixed(1), y: (fy32 + 49).toFixed(1),
-            "text-anchor": "middle",
-          }, svg, "(full-pool fit: 11.87)");
         }
       } else if (isDeep && emp16 && g16) {
         // DeepSeek direct annotations: crystal-clear observed climb vs finite-N Gaussian undershoot
@@ -2088,8 +2104,8 @@
 
     var ANCHORS = {
       smooth: {
-        symptomHtml: "Scores improve steadily in effective work <span class=\"math\"><i>W</i></span>, flattening only when a session tires out or verifier noise hides small wins (training-scale injected noise on VLIW reverts 29/34 = 85.3% of true late records in rounds 20&ndash;40).",
-        leverHtml: "Extend serial depth and refresh only on stalls (up to 2&times; fewer generated tokens than every-round resets); under verifier noise, average across seeds or re-evaluate the incumbent alongside each candidate before accepting a new best (predicted by our winner&rsquo;s-curse analysis; not yet tested).",
+        symptomHtml: "Scores improve steadily in effective work <span class=\"math\"><i>W</i></span>, flattening only when a session tires out or verifier noise hides small wins.",
+        leverHtml: "Extend serial depth and refresh only on stalls (up to 2&times; fewer generated tokens than every-round resets); under verifier noise, average across seeds or re-evaluate the incumbent alongside each candidate before accepting a new best (predicted, not yet tested).",
         trapHtml: "Wide parallel copies or <code>/compact</code> summaries instead of clean stall refreshes.",
       },
       discrete: {
@@ -2302,6 +2318,7 @@
     }
 
     var playing = !REDUCED;
+    var inView = true;
     var phaseStart = performance.now();
     var pausedElapsed = 0;
     var PERIOD = 5600;
@@ -2314,11 +2331,30 @@
     }
 
     function tick(now) {
-      if (!playing) return;
+      if (!playing || !inView) { rafId = null; return; }
       var elapsed = now - phaseStart;
       var p = (elapsed % PERIOD) / PERIOD;
       renderFrame(p);
       rafId = requestAnimationFrame(tick);
+    }
+
+    var terrainFig = document.getElementById("terrainInteractive");
+    if (terrainFig && "IntersectionObserver" in window) {
+      var obsTerrain = new IntersectionObserver(function (entries) {
+        var visible = entries.some(function (en) { return en.isIntersecting; });
+        if (visible && !inView) {
+          inView = true;
+          if (playing && !rafId) {
+            phaseStart = performance.now() - pausedElapsed;
+            rafId = requestAnimationFrame(tick);
+          }
+        } else if (!visible && inView) {
+          inView = false;
+          if (playing) pausedElapsed = (performance.now() - phaseStart) % PERIOD;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        }
+      }, { threshold: 0.05 });
+      obsTerrain.observe(terrainFig);
     }
 
     function syncAnimBtn() {

@@ -254,7 +254,7 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
   font-size: clamp(1.1rem, 1.5vw, 1.22rem);
   line-height: 1.58;
   color: var(--soft);
-  text-wrap: pretty;
+  text-wrap: balance;
   max-width: 39em;
 }
 
@@ -263,7 +263,9 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
   font-size: 0.95rem;
   line-height: 1.62;
   color: var(--ink);
+  text-wrap: balance;
 }
+.author-name { white-space: nowrap; }
 .authors sup, .affils sup {
   font-size: 0.68em;
   color: var(--muted);
@@ -271,12 +273,16 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
 }
 
 .affils {
-  margin-top: 0.35rem;
+  margin-top: 0.42rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.16rem 1.05rem;
   font-size: 0.81rem;
-  line-height: 1.6;
+  line-height: 1.52;
   color: var(--muted);
 }
 .affil { white-space: nowrap; }
+.nowrap { white-space: nowrap; }
 
 .action-bar {
   margin-top: 1.55rem;
@@ -339,12 +345,22 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
 .prose strong { color: var(--ink); font-weight: 600; }
 .prose em { font-style: italic; }
 
-.prose code, figcaption code, .callout code, .sidenote code, .playbook-list code, .editorial-table code {
+.prose code, figcaption code, .callout code, .playbook-list code, .editorial-table code {
   font-size: 0.84em;
   background: var(--bg-3);
   padding: 0.08em 0.34em;
   border-radius: 4px;
   color: var(--ink);
+  white-space: nowrap;
+}
+.sidenote code {
+  font-size: 0.84em;
+  background: var(--bg-3);
+  padding: 0.08em 0.34em;
+  border-radius: 4px;
+  color: var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .prose a, .artifact-strip a {
@@ -537,6 +553,24 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
   height: auto;
   overflow: visible;
 }
+.dm-svg-tick {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 8.2px;
+  fill: var(--muted);
+}
+.dm-svg-axis {
+  font-family: var(--sans);
+  font-size: 8.2px;
+  fill: var(--muted);
+}
+.dm-svg-callout {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 8.8px;
+  font-weight: 600;
+  fill: var(--c-amber);
+}
 .dm-svg-lbl {
   font-family: var(--sans);
   font-variant-numeric: tabular-nums;
@@ -545,7 +579,7 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
 }
 .dm-svg-note {
   font-family: var(--sans);
-  font-size: 10px;
+  font-size: 9.4px;
   font-weight: 600;
 }
 
@@ -590,14 +624,14 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
   color: var(--ink);
   white-space: nowrap;
 }
-.math i { font-style: italic; }
+.math i { font-style: italic; padding-right: 0.05em; }
 .math sub, .math sup { font-size: 0.7em; line-height: 0; }
 .eq-term {
   display: inline-block;
   white-space: nowrap;
 }
 .law-eq.law-eq-factor {
-  font-size: clamp(0.98rem, 1.65vw, 1.22rem);
+  font-size: clamp(0.92rem, 1.44vw, 1.08rem);
   line-height: 1.5;
 }
 .law-eq i { font-style: italic; }
@@ -642,7 +676,7 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
   line-height: 1.58;
   color: var(--soft);
   text-align: center;
-  text-wrap: pretty;
+  text-wrap: balance;
   max-width: 38rem;
   margin: 0 auto;
 }
@@ -757,6 +791,118 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
   border: 1px solid var(--line);
   border-left: 3px solid var(--c-amber);
   border-radius: var(--radius);
+}
+
+/* 2x2 Labeled Topology Matrix (Width Section) */
+.topo-matrix {
+  margin: 1.35rem auto 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.topo-col-headers {
+  display: grid;
+  grid-template-columns: 74px repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.topo-axis-col {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  padding-bottom: 0.1rem;
+}
+
+.topo-row {
+  display: grid;
+  grid-template-columns: 74px repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.topo-axis-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  color: var(--muted);
+  padding-right: 0.2rem;
+}
+
+.topo-cell {
+  padding: 0.9rem 1rem;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-left: 2.5px solid var(--topo-c, var(--line-2));
+  border-radius: var(--radius);
+}
+.topo-cell.is-win { --topo-c: var(--c-teal); }
+.topo-cell.is-slate { --topo-c: var(--c-slate); }
+.topo-cell.is-warn { --topo-c: var(--c-amber); }
+.topo-cell.is-lose { --topo-c: var(--c-amber); }
+
+.topo-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.45rem;
+}
+
+.topo-icon {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  color: var(--topo-c, var(--muted));
+}
+
+.topo-title {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.topo-verdict {
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  color: var(--topo-c, var(--muted));
+  margin-top: 0.14rem;
+  line-height: 1.3;
+}
+.topo-verdict code {
+  font-size: 0.96em;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.topo-cell p {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--soft);
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .topo-col-headers { display: none; }
+  .topo-row { grid-template-columns: 1fr; }
+  .topo-axis-row {
+    justify-content: flex-start;
+    text-align: left;
+    padding: 0.25rem 0 0;
+  }
 }
 
 .null-callout-head {
@@ -1104,6 +1250,9 @@ h1 em, h2 em { font-style: italic; color: var(--accent); }
   color: var(--soft);
   font-size: 0.94rem;
   line-height: 1.6;
+}
+.playbook-list li {
+  text-wrap: pretty;
 }
 .playbook-list li + li {
   margin-top: 0.48rem;
@@ -1796,6 +1945,7 @@ figcaption strong {
   font-size: 0.92rem;
   line-height: 1.58;
   color: var(--soft);
+  text-wrap: balance;
 }
 
 .artifact-strip {
@@ -1938,8 +2088,23 @@ figcaption strong {
   }
   .terrain-panel.is-active[data-terrain="discrete"] { box-shadow: inset 3px 0 0 var(--c-teal); }
   .terrain-panel.is-active[data-terrain="rugged"] { box-shadow: inset 3px 0 0 var(--c-purple); }
-  .terrain-seg { border-radius: 10px; width: 100%; }
-  .terrain-btn { flex: 1 1 auto; justify-content: center; padding: 0.34rem 0.55rem; font-size: 0.74rem; }
+  .terrain-seg {
+    display: grid;
+    grid-template-columns: 1fr;
+    border-radius: 10px;
+    width: 100%;
+  }
+  .terrain-btn { justify-content: flex-start; padding: 0.36rem 0.62rem; font-size: 0.76rem; }
+  #ideaMapInteractive .seg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    border-radius: 10px;
+  }
+  #ideaMapInteractive .seg button {
+    justify-content: center;
+    text-align: center;
+  }
   .chart-pill { min-width: 10rem; font-size: 0.67rem; }
   .compare-drawer { padding: 0.65rem 0.85rem; }
   .playbook-card { padding: 1rem 1.05rem; }
@@ -1961,6 +2126,7 @@ figcaption strong {
   }
   .sm-sep { display: none; }
   .idea-ctrl-top { flex-wrap: wrap; gap: 0.45rem 0.65rem; }
+  .reach-link { white-space: normal; max-width: 100%; line-height: 1.45; }
 }
 
 @media (prefers-reduced-motion: reduce) {

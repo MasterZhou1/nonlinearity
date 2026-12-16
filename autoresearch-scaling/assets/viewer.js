@@ -531,9 +531,9 @@
   var STORIES = [
     {
       id: "tel-tr-14",
-      title: "Telemetry Review Breakthrough",
+      title: "Telemetry: Review Leap",
       kind: "Python diffs",
-      sub: "Same-model Haiku review jumps to device-free coding in Round 2 (6,929.5 \u2192 6,633.9 B; final 6,587.8 B).",
+      sub: "Same-model Haiku review jumps to device-free coding in Round 2 (6,929.5 \u2192 6,633.9 B, ending at 6,587.8 B).",
     },
     {
       id: "vliw-haiku-session",
@@ -548,10 +548,10 @@
       sub: "Clean refreshes on stall keep climbing across 220 rounds down to 1,014 cycles.",
     },
     {
-      id: "ahc014-haiku-plateau",
-      title: "AHC014 Unblocked Climb",
-      kind: "Token log",
-      sub: "No hard edge: steady climb from 613k to 1.12M score across 81 winning commits.",
+      id: "vliw-team-sharing",
+      title: "VLIW 4-Agent Sharing Team",
+      kind: "4 peers",
+      sub: "Four Haiku peers share verified code: Agent 3 breaks the 1,095 edge at r18 (1,086), then Agents 4 and 1 relay it to 1,064 cycles.",
     },
   ];
 
@@ -565,37 +565,61 @@
     manifest: IDX.runs.filter(function (r) { return !EXCLUDED_RUNS[r.id]; }),
     runId: "tel-tr-14",
     run: null,
+    peerId: null,        // active peer id when run.peers exists
     round: 2,
     axisX: "rounds",     // "rounds" | "w"
     scale: "linear",     // "linear" | "loglog"
-    filter: "all",       // "all" | "best" | "refresh" | "stall"
+    filter: "all",       // "all" | "best" | "relay" | "refresh" | "stall"
     tab: "diff",         // "diff" | "reasoning" | "telemetry"
     diffMode: "unified", // "unified" | "split"
     diffBase: "prev",    // "prev" | "prev_best" | "baseline"
   };
 
+  function isTeamRun(run) {
+    return !!(run && Array.isArray(run.peers) && run.peers.length > 1);
+  }
+
+  function getActivePeer(run) {
+    var r = run || state.run;
+    if (!isTeamRun(r)) return null;
+    for (var i = 0; i < r.peers.length; i++) {
+      if (r.peers[i].id === state.peerId) return r.peers[i];
+    }
+    return r.peers[0];
+  }
+
+  function getActiveSpans(run) {
+    var r = run || state.run;
+    if (!r) return [];
+    var p = getActivePeer(r);
+    return p ? (p.spans || []) : (r.spans || []);
+  }
+
   function hasW(run) {
-    return !!(run && run.spans && run.spans.some(function (s) { return s.cum_w != null && s.cum_w > 0; }));
+    return !!(run && getActiveSpans(run).some(function (s) { return s.cum_w != null && s.cum_w > 0; }));
   }
 
   function hasMetrics(run) {
-    return !!(run && run.spans && run.spans.some(function (s) {
+    return !!(run && getActiveSpans(run).some(function (s) {
       return (s.out != null && s.out > 0) || (s.thk != null && s.thk > 0) || s.usd != null || s.api != null;
     }));
   }
 
   function getSpan(rNum) {
-    if (!state.run || !state.run.spans) return null;
-    for (var i = 0; i < state.run.spans.length; i++) {
-      if (state.run.spans[i].r === rNum) return state.run.spans[i];
+    var spans = getActiveSpans(state.run);
+    if (!spans.length) return null;
+    for (var i = 0; i < spans.length; i++) {
+      if (spans[i].r === rNum) return spans[i];
     }
-    return state.run.spans[0] || null;
+    return spans[0] || null;
   }
 
   function syncUrl() {
     try {
       var u = new URL(window.location.href);
       u.searchParams.set("run", state.runId);
+      if (isTeamRun(state.run) && state.peerId) u.searchParams.set("peer", state.peerId);
+      else u.searchParams.delete("peer");
       u.searchParams.set("round", String(state.round));
       window.history.replaceState(null, "", u.pathname + "?" + u.searchParams.toString());
     } catch (e) {}
@@ -606,13 +630,14 @@
     if (sel) {
       sel.innerHTML = "";
       var groups = new Map();
-      var codeRuns = state.manifest.filter(function (r) { return r.has_code && String(r.id).indexOf("custom-") !== 0; });
-      var logRuns = state.manifest.filter(function (r) { return !r.has_code && String(r.id).indexOf("custom-") !== 0; });
       var customRuns = state.manifest.filter(function (r) { return String(r.id).indexOf("custom-") === 0; });
-
       if (customRuns.length) groups.set("Uploaded custom runs", customRuns);
-      if (codeRuns.length) groups.set("Full Python Code Diffs \u00B7 Telemetry (" + codeRuns.length + " runs)", codeRuns);
-      if (logRuns.length) groups.set("Round Summaries & Token Logs \u00B7 VLIW & AHC014 (" + logRuns.length + " runs \u00B7 log-only)", logRuns);
+      state.manifest.forEach(function (r) {
+        if (String(r.id).indexOf("custom-") === 0) return;
+        var gName = r.group || (r.has_code ? "Full Python Code Diffs" : "Round Summaries & Token Logs");
+        if (!groups.has(gName)) groups.set(gName, []);
+        groups.get(gName).push(r);
+      });
       groups.forEach(function (list, gName) {
         var og = document.createElement("optgroup");
         og.label = gName;
@@ -660,7 +685,7 @@
       });
   }
 
-  function selectRun(id, requestedRound) {
+  function selectRun(id, requestedRound, requestedPeer) {
     state.runId = id;
     state.filter = "all";
     state.diffBase = "prev";
@@ -672,11 +697,19 @@
     fetchRun(id).then(function (run) {
       if (state.runId !== id) return;
       state.run = run;
+      if (isTeamRun(run)) {
+        var validPeer = requestedPeer && run.peers.some(function (p) { return p.id === requestedPeer; });
+        state.peerId = validPeer ? requestedPeer : (run.default_peer || run.peers[0].id);
+      } else {
+        state.peerId = null;
+      }
       if (!hasW(run)) state.axisX = "rounds";
 
-      var spans = run.spans || [];
+      var spans = getActiveSpans(run);
       if (requestedRound !== null && requestedRound !== undefined && spans.some(function (s) { return s.r === requestedRound; })) {
         state.round = requestedRound;
+      } else if (run.default_round != null && spans.some(function (s) { return s.r === run.default_round; })) {
+        state.round = run.default_round;
       } else if (id === "tel-tr-14" && spans.some(function (s) { return s.r === 2; })) {
         state.round = 2;
       } else {
@@ -692,6 +725,60 @@
     });
   }
 
+  function selectPeer(peerId, targetRound) {
+    if (!isTeamRun(state.run)) return;
+    if (!state.run.peers.some(function (p) { return p.id === peerId; })) return;
+    state.peerId = peerId;
+    var spans = getActiveSpans(state.run);
+    if (targetRound != null && spans.some(function (s) { return s.r === targetRound; })) {
+      state.round = targetRound;
+    } else if (!spans.some(function (s) { return s.r === state.round; })) {
+      var firstBest = spans.find(function (s) { return s.nb && s.r > 0; }) || spans[0];
+      state.round = firstBest ? firstBest.r : 0;
+    }
+    syncUrl();
+    renderAll();
+  }
+
+  function renderPeerBar() {
+    var bar = $("peerBar");
+    var r = state.run;
+    if (!bar) return;
+    if (!isTeamRun(r)) {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return;
+    }
+    bar.hidden = false;
+    var chips = r.peers.map(function (p) {
+      var active = p.id === state.peerId;
+      var tag = p.first_cross_r === 18
+        ? '<span class="peer-tag">first &lt;1,095 (r18)</span>'
+        : (p.first_cross_r != null ? '<span class="peer-score">r' + p.first_cross_r + " &lt;edge</span>" : "");
+      return (
+        '<button type="button" role="tab" class="peer-chip' + (active ? " is-active" : "") + '" ' +
+          'data-peer="' + esc(p.id) + '" aria-selected="' + active + '" style="--peer-color:' + esc(p.color) + '">' +
+          '<span class="peer-dot" aria-hidden="true"></span>' +
+          "<span>" + esc(p.label) + " (" + esc(p.id) + ")</span>" +
+          '<span class="peer-score">' + esc(fmtNum(p.best)) + "</span>" +
+          tag +
+        "</button>"
+      );
+    }).join("");
+    bar.innerHTML =
+      '<span class="peer-bar-lbl">4 sharing peers</span>' +
+      chips +
+      '<span class="peer-bar-hint">Click a peer or curve</span>';
+    bar.querySelectorAll(".peer-chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pid = btn.dataset.peer;
+        var peerObj = r.peers.find(function (p) { return p.id === pid; });
+        var defaultR = (pid === "pq-a3" && peerObj && peerObj.first_cross_r) ? peerObj.first_cross_r : state.round;
+        selectPeer(pid, defaultR);
+      });
+    });
+  }
+
   /* ------------------------------------------------------------------------
      Single Sleek 1-Line Summary Bar
      ------------------------------------------------------------------------ */
@@ -701,21 +788,32 @@
     var r = state.run;
     if (!el || !r) return;
     var s = r.summary || {};
-    var spans = r.spans || [];
+    var spans = getActiveSpans(r);
     var unit = (r.score_unit_note || r.score_key) ? " " + prettyRunUnit(r, false) : "";
     var totalRounds = s.rounds != null ? s.rounds : Math.max(0, spans.length - 1);
     var wins = s.new_bests != null ? s.new_bests : spans.filter(function (sp) { return sp.nb; }).length;
 
-    var items = [
-      "<strong>" + esc(r.task || "Run") + "</strong>",
-      esc(prettyModel(r.model || "")),
-      "<span>" + esc(fmtNum(s.baseline)) + " &rarr; <strong>" + esc(fmtNum(s.best)) + "</strong>" + esc(unit) + "</span>",
-      "<span>" + esc(wins) + " / " + esc(totalRounds) + " winning rounds</span>",
-    ];
-    if (hasW(r) && s.gen_tokens != null) {
-      items.push("<span>" + esc(fmtTok(s.gen_tokens)) + " gen tokens" + (s.sessions > 1 ? " &middot; " + esc(s.sessions) + " sessions" : "") + "</span>");
-    } else if (r.has_code) {
-      items.push("<span>" + esc(spans.length) + " Python snapshots (" + esc(r.code_file || "solution.py") + ")</span>");
+    var items;
+    if (isTeamRun(r)) {
+      items = [
+        "<strong>" + esc(r.task || "Run") + "</strong>",
+        esc(prettyModel(r.model || "")),
+        "<span><strong>" + esc(r.peers.length) + " sharing peers</strong> (30 rds each)</span>",
+        "<span>" + esc(fmtNum(s.baseline)) + " &rarr; <strong>" + esc(fmtNum(s.best)) + "</strong>" + esc(unit) + " (crosses 1,095 edge)</span>",
+        "<span>" + esc(s.team_relays || 0) + " peer-relay rounds &middot; " + esc(fmtTok(s.team_gen_tokens || s.gen_tokens)) + " team gen tokens</span>",
+      ];
+    } else {
+      items = [
+        "<strong>" + esc(r.task || "Run") + "</strong>",
+        esc(prettyModel(r.model || "")),
+        "<span>" + esc(fmtNum(s.baseline)) + " &rarr; <strong>" + esc(fmtNum(s.best)) + "</strong>" + esc(unit) + "</span>",
+        "<span>" + esc(wins) + " / " + esc(totalRounds) + " winning rounds</span>",
+      ];
+      if (hasW(r) && s.gen_tokens != null) {
+        items.push("<span>" + esc(fmtTok(s.gen_tokens)) + " gen tokens" + (s.sessions > 1 ? " &middot; " + esc(s.sessions) + " sessions" : "") + "</span>");
+      } else if (r.has_code) {
+        items.push("<span>" + esc(spans.length) + " Python snapshots (" + esc(r.code_file || "solution.py") + ")</span>");
+      }
     }
 
     el.innerHTML = items.join('<span class="summary-sep" aria-hidden="true">&middot;</span>');
@@ -764,46 +862,59 @@
       b.setAttribute("aria-pressed", String(b.dataset.scale === state.scale));
     });
 
-    var spans = r.spans || [];
+    var teamMode = isTeamRun(r);
+    var activePeer = getActivePeer(r);
+    var activeColor = activePeer ? activePeer.color : "var(--c-blue)";
+    var spans = getActiveSpans(r);
     var isLog = hasFloor && state.scale === "loglog";
     var useW = state.axisX === "w" && wOk;
 
-    var rawPts = [];
-    spans.forEach(function (sp) {
-      var yRaw = sp.best_after != null ? sp.best_after : sp.score;
-      if (yRaw == null || !Number.isFinite(yRaw)) return;
-      var xRaw = useW ? (sp.cum_w != null ? sp.cum_w / 1e6 : null) : sp.r;
-      if (xRaw == null || !Number.isFinite(xRaw)) return;
-      if (isLog && xRaw <= 0) return;
-      var yPlot = (isLog && hasFloor) ? Math.max(0.5, yRaw - r.floor) : yRaw;
-      if (isLog && yPlot <= 0) return;
-      rawPts.push({
-        r: sp.r, x: xRaw, y: yPlot, yRaw: yRaw,
-        nb: Boolean(sp.nb), ref: Boolean(sp.refreshed), rev: Boolean(sp.review_injected), sp: sp,
+    function buildSeriesPts(spanList) {
+      var arr = [];
+      (spanList || []).forEach(function (sp) {
+        var yRaw = sp.best_after != null ? sp.best_after : sp.score;
+        if (yRaw == null || !Number.isFinite(yRaw)) return;
+        var xRaw = useW ? (sp.cum_w != null ? sp.cum_w / 1e6 : null) : sp.r;
+        if (xRaw == null || !Number.isFinite(xRaw)) return;
+        if (isLog && xRaw <= 0) return;
+        var yPlot = (isLog && hasFloor) ? Math.max(0.5, yRaw - r.floor) : yRaw;
+        if (isLog && yPlot <= 0) return;
+        arr.push({
+          r: sp.r, x: xRaw, y: yPlot, yRaw: yRaw,
+          nb: Boolean(sp.nb), ref: Boolean(sp.refreshed), rev: Boolean(sp.review_injected),
+          relay: Boolean(sp.relays && sp.relays.length), sp: sp,
+        });
       });
-    });
-
-    // Cleanly clip extreme Round-0 baseline outliers (e.g. 147,734 on VLIW) in Linear mode for BOTH Rounds and W
-    var clippedR0 = null;
-    var pts = rawPts;
-    if (!isLog && rawPts.length >= 3 && rawPts[0].r === 0) {
-      var y0 = rawPts[0].y, y1 = rawPts[1].y;
-      if (r.lower_is_better && y1 > 0 && y0 > y1 * 4) {
-        clippedR0 = rawPts[0];
-        pts = rawPts.slice(1);
+      var clip = null;
+      if (!isLog && arr.length >= 3 && arr[0].r === 0) {
+        var y0 = arr[0].y, y1 = arr[1].y;
+        if (r.lower_is_better && y1 > 0 && y0 > y1 * 4) {
+          clip = arr[0];
+          arr = arr.slice(1);
+        }
       }
+      return { pts: arr, clippedR0: clip };
     }
+
+    var activeSeries = buildSeriesPts(spans);
+    var pts = activeSeries.pts;
+    var clippedR0 = activeSeries.clippedR0;
+    var peerSeries = teamMode ? r.peers.map(function (p) {
+      return { peer: p, pts: buildSeriesPts(p.spans).pts };
+    }) : [];
 
     var flLabel = getFloorLabel(r);
     if (titleEl) {
-      titleEl.textContent = isLog
-        ? (hasFloor ? "Gap to " + flLabel.toLowerCase() + " (log-log)" : "Score trajectory (log-log)")
-        : "Score trajectory";
+      titleEl.textContent = teamMode
+        ? (isLog ? "4-agent sharing team · gap to floor (log-log)" : "4-agent sharing team trajectories")
+        : (isLog ? (hasFloor ? "Gap to " + flLabel.toLowerCase() + " (log-log)" : "Score trajectory (log-log)") : "Score trajectory");
     }
     if (subEl) {
       var xTxt = useW ? "Generated tokens W (M)" : "Round";
       var yTxt = isLog && hasFloor ? "L \u2212 " + flLabel + " (" + fmtNum(r.floor) + ")" : prettyRunUnit(r, true);
-      subEl.textContent = xTxt + " vs. " + yTxt + (clippedR0 ? " \u00B7 r0 baseline " + fmtNum(clippedR0.yRaw) + " clipped" : "");
+      subEl.textContent = xTxt + " vs. " + yTxt +
+        (teamMode && activePeer ? " \u00B7 inspecting " + activePeer.label + " (" + activePeer.id + ")" : "") +
+        (clippedR0 ? " \u00B7 r0 baseline " + fmtNum(clippedR0.yRaw) + " clipped" : "");
     }
 
     var W = 1060, H = 250, M = { t: 22, r: 28, b: 40, l: 68 };
@@ -815,8 +926,9 @@
       return;
     }
 
-    var xs = pts.map(function (p) { return p.x; });
-    var ys = pts.map(function (p) { return p.y; });
+    var allPts = teamMode ? peerSeries.reduce(function (acc, s) { return acc.concat(s.pts); }, []) : pts;
+    var xs = allPts.map(function (p) { return p.x; });
+    var ys = allPts.map(function (p) { return p.y; });
     var xMin = Math.min.apply(null, xs), xMax = Math.max.apply(null, xs);
     var yMin = Math.min.apply(null, ys), yMax = Math.max.apply(null, ys);
 
@@ -889,7 +1001,20 @@
     if (!isLog && hasFloor && r.floor >= yMin && r.floor <= yMax) {
       var fy = yPx(r.floor);
       svgEl("line", { class: "svg-floor", x1: M.l, x2: M.l + IW, y1: fy, y2: fy }, svg);
-      svgEl("text", { class: "svg-sublbl", x: M.l + IW - 4, y: fy - 5, "text-anchor": "end", fill: "var(--c-blue)" }, svg, flLabel + " " + fmtNum(r.floor));
+      svgEl("text", {
+        class: "svg-sublbl",
+        x: teamMode ? (M.l + 6) : (M.l + IW - 4),
+        y: teamMode ? (fy - 4) : (fy - 5),
+        "text-anchor": teamMode ? "start" : "end",
+        fill: "var(--c-blue)",
+      }, svg, flLabel + " (" + fmtNum(r.floor) + ")");
+    }
+
+    // Solo hard-edge reference line for multi-agent sharing teams
+    if (!isLog && teamMode && r.solo_edge != null && r.solo_edge >= yMin && r.solo_edge <= yMax) {
+      var ey = yPx(r.solo_edge);
+      svgEl("line", { x1: M.l, x2: M.l + IW, y1: ey, y2: ey, stroke: "var(--c-amber)", "stroke-width": "1.25", "stroke-dasharray": "5 4", "stroke-opacity": "0.8" }, svg);
+      svgEl("text", { class: "svg-sublbl", x: M.l + 6, y: ey - 5, "text-anchor": "start", fill: "var(--c-amber)" }, svg, "Solo hard edge (" + fmtNum(r.solo_edge) + ")");
     }
 
     // Subtle vertical markers for refreshes and review/hint/placebo interventions
@@ -927,11 +1052,20 @@
       }
     });
 
-    // Soft subtle area wash under line
+    // Inactive peer lines (clickable to switch peers) in multi-agent team mode
+    if (teamMode) {
+      peerSeries.forEach(function (ps) {
+        if (ps.peer.id === state.peerId || !ps.pts.length) return;
+        var pd = ps.pts.map(function (p, i) { return (i ? "L" : "M") + xPx(p.x).toFixed(1) + "," + yPx(p.y).toFixed(1); }).join("");
+        svgEl("path", { d: pd, fill: "none", stroke: ps.peer.color, "stroke-width": "1.6", "stroke-opacity": "0.48", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+      });
+    }
+
+    // Soft subtle area wash under active line
     var lineD = pts.map(function (p, i) { return (i ? "L" : "M") + xPx(p.x).toFixed(1) + "," + yPx(p.y).toFixed(1); }).join("");
     var areaD = lineD + "L" + xPx(pts[pts.length - 1].x).toFixed(1) + "," + (M.t + IH).toFixed(1) + "L" + xPx(pts[0].x).toFixed(1) + "," + (M.t + IH).toFixed(1) + "Z";
-    svgEl("path", { d: areaD, fill: "var(--c-blue)", "fill-opacity": "0.05" }, svg);
-    svgEl("path", { d: lineD, fill: "none", stroke: "var(--c-blue)", "stroke-width": "2.3", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+    svgEl("path", { d: areaD, fill: activeColor, "fill-opacity": teamMode ? "0.045" : "0.05" }, svg);
+    svgEl("path", { d: lineD, fill: "none", stroke: activeColor, "stroke-width": teamMode ? "2.6" : "2.3", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
 
     // Selected round vertical crosshair + click-anywhere capture layer
     var selPt = pts.find(function (p) { return p.r === state.round; });
@@ -952,18 +1086,62 @@
       if (nearest) selectRound(nearest.r, true);
     });
 
-    // Clickable round dots
+    // Clickable invisible hit paths for inactive peers (placed ABOVE hitRect so clicking any peer line switches to it!)
+    if (teamMode) {
+      peerSeries.forEach(function (ps) {
+        if (ps.peer.id === state.peerId || !ps.pts.length) return;
+        var pd = ps.pts.map(function (p, i) { return (i ? "L" : "M") + xPx(p.x).toFixed(1) + "," + yPx(p.y).toFixed(1); }).join("");
+        var pHit = svgEl("path", { d: pd, fill: "none", stroke: "transparent", "stroke-width": "11", style: "cursor:pointer" }, svg);
+        pHit.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var rect = svg.getBoundingClientRect();
+          var mx = ((e.clientX - rect.left) / rect.width) * W;
+          var nearest = ps.pts[0], bestDist = Infinity;
+          ps.pts.forEach(function (p) {
+            var d = Math.abs(xPx(p.x) - mx);
+            if (d < bestDist) { bestDist = d; nearest = p; }
+          });
+          selectPeer(ps.peer.id, nearest ? nearest.r : null);
+        });
+        pHit.addEventListener("mousemove", function (e) {
+          showTip(e,
+            '<div class="tip-h">' + esc(ps.peer.label) + " (" + esc(ps.peer.id) + ") \u00B7 Best " + esc(fmtNum(ps.peer.best)) + " " + esc(prettyRunUnit(r, false)) + "</div>" +
+            '<div class="tip-m">Click curve to switch to ' + esc(ps.peer.label) + "</div>"
+          );
+        });
+        pHit.addEventListener("mouseleave", hideTip);
+      });
+
+      // Milestone callout for Agent 3's first edge crossing (r18 -> 1,086)
+      if (!isLog && r.team_callout) {
+        var cs = peerSeries.find(function (ps) { return ps.peer.id === r.team_callout.peer; });
+        var cp = cs && cs.pts.find(function (p) { return p.r === r.team_callout.round; });
+        if (cp) {
+          var ccx = xPx(cp.x), ccy = yPx(cp.y);
+          var calloutG = svgEl("g", { style: "cursor:pointer" }, svg);
+          svgEl("circle", { cx: ccx.toFixed(1), cy: ccy.toFixed(1), r: "5.2", fill: "var(--bg-2)", stroke: "var(--c-teal)", "stroke-width": "2.2" }, calloutG);
+          svgEl("line", { x1: ccx.toFixed(1), y1: (ccy - 6).toFixed(1), x2: (ccx + 12).toFixed(1), y2: (M.t + 26).toFixed(1), stroke: "var(--c-teal)", "stroke-width": "1", "stroke-dasharray": "2 2" }, calloutG);
+          svgEl("text", { class: "svg-sublbl", x: (ccx + 15).toFixed(1), y: (M.t + 29).toFixed(1), "text-anchor": "start", fill: "var(--c-teal)" }, calloutG, r.team_callout.label);
+          calloutG.addEventListener("click", function (e) {
+            e.stopPropagation();
+            selectPeer(r.team_callout.peer, r.team_callout.round);
+          });
+        }
+      }
+    }
+
+    // Clickable round dots for active peer/run
     pts.forEach(function (p) {
       var isSel = p.r === state.round;
-      if (!isSel && !p.nb && pts.length > 55) return;
+      if (!isSel && !p.nb && !p.relay && pts.length > 55) return;
       var cx = xPx(p.x), cy = yPx(p.y);
       if (isSel) {
         svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "10", fill: "var(--c-amber)", "fill-opacity": "0.2" }, svg);
       }
       var dot = svgEl("circle", {
         cx: cx.toFixed(1), cy: cy.toFixed(1),
-        r: isSel ? "5.2" : (p.nb ? "3.4" : "2.5"),
-        fill: isSel ? "var(--c-amber)" : (p.nb ? "var(--c-blue)" : "var(--muted)"),
+        r: isSel ? "5.2" : (p.nb ? "3.6" : (p.relay ? "3.0" : "2.4")),
+        fill: isSel ? "var(--c-amber)" : (p.nb ? activeColor : (p.relay ? "var(--c-teal)" : "var(--muted)")),
         stroke: "var(--bg-2)",
         "stroke-width": isSel ? "2" : "1.2",
         style: "cursor:pointer",
@@ -976,9 +1154,12 @@
         var candNote = (p.sp.score != null && p.sp.best_after != null && p.sp.score !== p.sp.best_after)
           ? " \u00B7 cand " + esc(fmtNum(p.sp.score))
           : "";
+        var relayNote = (p.sp.relays && p.sp.relays.length)
+          ? " \u00B7 relay \u2190 " + p.sp.relays.map(function (x) { return x.short; }).join(", ")
+          : "";
         showTip(e,
-          '<div class="tip-h">Round ' + esc(p.r) + (p.nb ? " \u00B7 New best" : p.r === 0 ? " \u00B7 Baseline" : "") + "</div>" +
-          '<div class="tip-m">Best: ' + esc(fmtNum(p.yRaw)) + " " + esc(prettyRunUnit(r, false)) + candNote +
+          '<div class="tip-h">' + (activePeer ? esc(activePeer.label) + " \u00B7 " : "") + "Round " + esc(p.r) + (p.nb ? " \u00B7 New best" : p.r === 0 ? " \u00B7 Baseline" : "") + "</div>" +
+          '<div class="tip-m">Best: ' + esc(fmtNum(p.yRaw)) + " " + esc(prettyRunUnit(r, false)) + candNote + relayNote +
           (p.sp.cum_w != null ? " \u00B7 W = " + esc(fmtTok(p.sp.cum_w)) : "") + "</div>"
         );
       });
@@ -990,9 +1171,10 @@
      Left Column: Compact Git-Log Round List (Independent Scroll Only!)
      ------------------------------------------------------------------------ */
   function getFilteredSpans(filterName) {
-    var spans = (state.run && state.run.spans) || [];
+    var spans = getActiveSpans(state.run);
     var f = filterName || state.filter;
     if (f === "best") return spans.filter(function (s) { return Boolean(s.nb) || s.r === 0; });
+    if (f === "relay") return spans.filter(function (s) { return Boolean(s.relays && s.relays.length); });
     if (f === "refresh") return spans.filter(function (s) { return Boolean(s.refreshed); });
     if (f === "stall") return spans.filter(function (s) { return !s.nb && s.r > 0 && (s.outcome === "unchanged" || (s.streak != null && s.streak >= 3)); });
     return spans;
@@ -1013,8 +1195,9 @@
     if (!list || !r) return;
 
     var counts = {
-      all: (r.spans || []).length,
+      all: getActiveSpans(r).length,
       best: getFilteredSpans("best").length,
+      relay: getFilteredSpans("relay").length,
       refresh: getFilteredSpans("refresh").length,
       stall: getFilteredSpans("stall").length,
     };
@@ -1022,7 +1205,7 @@
 
     document.querySelectorAll("#filterSeg button").forEach(function (b) {
       var f = b.dataset.filter;
-      var hide = (f === "refresh" || f === "stall") && counts[f] === 0;
+      var hide = (f === "refresh" || f === "stall" || f === "relay") && counts[f] === 0;
       b.hidden = hide;
       b.style.display = hide ? "none" : "";
       b.setAttribute("aria-pressed", String(f === state.filter));
@@ -1060,6 +1243,10 @@
       else if (sp.refreshed) tag = '<span class="tl-tag t-ref">REFRESH</span>';
       else if (sp.nb) tag = '<span class="tl-tag t-best">BEST</span>';
       else if (sp.outcome === "unchanged") tag = '<span class="tl-tag t-stop">STOP</span>';
+      if (sp.relays && sp.relays.length) {
+        var rShorts = sp.relays.map(function (x) { return x.short; }).join(",");
+        tag += '<span class="tl-tag t-relay">&larr; ' + esc(rShorts) + "</span>";
+      }
 
       var rLabel = "R" + (sp.r < 10 ? "0" + sp.r : String(sp.r));
       return (
@@ -1245,6 +1432,25 @@
     var parts = [];
     var im = getInterventionMeta(sp);
 
+    if (isTeamRun(r) && sp.relays && sp.relays.length) {
+      var peerNames = sp.relays.map(function (x) {
+        return x.label + " (" + x.peer + (x.round != null ? " r" + x.round : "") + ")";
+      }).join(", ");
+      var jumpBtns = sp.relays.map(function (x) {
+        var lbl = "Inspect " + x.label + (x.round != null ? " r" + x.round : "");
+        return '<button type="button" class="relay-jump-btn" data-jump-peer="' + esc(x.peer) + '" data-jump-round="' + (x.round != null ? esc(x.round) : "") + '">' + esc(lbl) + " &rarr;</button>";
+      }).join("");
+      parts.push(
+        '<div class="relay-banner">' +
+          '<div class="relay-banner-copy">' +
+            '<div class="relay-banner-kicker">Peer code relay</div>' +
+            '<div class="relay-banner-text">Built on shared findings from <strong>' + esc(peerNames) + "</strong></div>" +
+          "</div>" +
+          '<div class="relay-jump-group">' + jumpBtns + "</div>" +
+        "</div>"
+      );
+    }
+
     if (sp.intervention_text) {
       var memoKind = im ? im.kind : "review";
       var memoTitle = sp.intervention_title || (im ? im.badge : "Injected prompt");
@@ -1259,7 +1465,7 @@
     if (sp.last_text && String(sp.last_text).trim()) {
       parts.push(
         '<div class="log-card">' +
-          '<div class="log-card-title">Round summary &amp; reasoning excerpt</div>' +
+          '<div class="log-card-title">Agent round summary &amp; notes</div>' +
           renderCleanMarkdown(sp.last_text) +
         "</div>"
       );
@@ -1428,7 +1634,9 @@
     } else if (sp.score != null) {
       headScorePart = " \u00B7 " + fmtNum(sp.score) + unitLbl;
     }
-    $("inspTitle").textContent = "Round " + sp.r + headScorePart;
+    var activePeer = getActivePeer(r);
+    var peerPrefix = activePeer ? (activePeer.label + " (" + activePeer.id + ") \u00B7 ") : "";
+    $("inspTitle").textContent = peerPrefix + "Round " + sp.r + headScorePart;
 
     var deltaPill = $("inspDeltaPill");
     if (deltaPill) {
@@ -1497,7 +1705,7 @@
     // Honest dynamic label for the second inspector tab
     var hasReasoning = Boolean(sp.last_text && String(sp.last_text).trim());
     var secondTabLabel = hasReasoning
-      ? "Reasoning excerpt & log"
+      ? "Round notes & log"
       : sp.intervention_text
         ? (im ? im.tabLabel : "Review memo & log")
         : "Round summary & log";
@@ -1550,6 +1758,16 @@
       body.innerHTML = renderMetricsView(sp);
     }
 
+    // Wire peer-relay jump buttons cleanly
+    body.querySelectorAll(".relay-jump-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var targetPeer = btn.dataset.jumpPeer;
+        var rawR = btn.dataset.jumpRound;
+        var targetR = rawR !== "" && !Number.isNaN(Number(rawR)) ? Number(rawR) : null;
+        selectPeer(targetPeer, targetR);
+      });
+    });
+
     // Wire memo banner & inline memo links cleanly
     var openMemoBtn = $("openMemoTabBtn");
     if (openMemoBtn) {
@@ -1575,7 +1793,7 @@
       if (!vis.some(function (s) { return s.r === rNum; })) {
         state.filter = "all";
         document.querySelectorAll("#filterSeg button").forEach(function (b) {
-          b.setAttribute("aria-pressed", String(b.dataset.f === "all"));
+          b.setAttribute("aria-pressed", String(b.dataset.filter === "all"));
         });
       }
     }
@@ -1595,6 +1813,7 @@
 
   function renderAll() {
     renderSummaryBar();
+    renderPeerBar();
     renderScoreChart();
     renderTimeline(true);
     renderInspector();
@@ -1879,6 +2098,7 @@
     if (nextBtn) nextBtn.addEventListener("click", function () { stepRound(1); });
 
     document.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       var tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowLeft" || e.key === "k") { e.preventDefault(); stepRound(-1); }
@@ -1918,11 +2138,12 @@
 
     var params = new URLSearchParams(window.location.search);
     var reqRun = params.get("run");
+    var reqPeer = params.get("peer");
     var reqRoundRaw = params.get("round");
     var reqRound = reqRoundRaw !== null && reqRoundRaw !== "" && !Number.isNaN(Number(reqRoundRaw)) ? Number(reqRoundRaw) : null;
 
     var startId = state.manifest.some(function (r) { return r.id === reqRun; }) ? reqRun : "tel-tr-14";
-    selectRun(startId, reqRound);
+    selectRun(startId, reqRound, reqPeer);
   }
 
   if (document.readyState === "loading") {

@@ -4,27 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trajectories | Scaling Laws for Autoresearch Agents</title>
-<meta name="description" content="Explore 16 curated autoresearch trajectories from our controlled corpus: round-by-round Python diffs on Telemetry, and round summaries, excerpts, and token logs on VLIW and AHC014.">
+<meta name="description" content="Explore 12 curated autoresearch trajectories mapped to all three scaling laws: four VLIW session and refresh runs for effective work, five Telemetry runs with full Python diffs for idea anchoring, and three runs on execution and width.">
 <link rel="canonical" href="https://nonlinearity.net/autoresearch-scaling/trajectories/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nonlinearity">
 <meta property="og:title" content="Trajectories | Scaling Laws for Autoresearch Agents">
-<meta property="og:description" content="Explore 16 curated autoresearch trajectories from our controlled corpus: round-by-round Python diffs on Telemetry, and round summaries, excerpts, and token logs on VLIW and AHC014.">
+<meta property="og:description" content="Explore 12 curated autoresearch trajectories mapped to all three scaling laws: four VLIW session and refresh runs for effective work, five Telemetry runs with full Python diffs for idea anchoring, and three runs on execution and width.">
 <meta property="og:url" content="https://nonlinearity.net/autoresearch-scaling/trajectories/">
-<meta property="og:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png">
+<meta property="og:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png?v=20261216v26">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Trajectories | Scaling Laws for Autoresearch Agents">
-<meta name="twitter:description" content="Explore 16 curated autoresearch trajectories from our controlled corpus: round-by-round Python diffs on Telemetry, and round summaries, excerpts, and token logs on VLIW and AHC014.">
-<meta name="twitter:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png">
+<meta name="twitter:description" content="Explore 12 curated autoresearch trajectories mapped to all three scaling laws: four VLIW session and refresh runs for effective work, five Telemetry runs with full Python diffs for idea anchoring, and three runs on execution and width.">
+<meta name="twitter:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png?v=20261216v26">
 <meta name="theme-color" id="themeColor" content="#f7f7f4">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f7f7f4'/><path d='M3 27 C13 27 17 22 21 13 C23 8 25 5 29 3' stroke='%231f4e79' fill='none' stroke-width='2.8' stroke-linecap='round'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>try{if(localStorage.getItem("nl-theme")==="dark"){document.documentElement.setAttribute("data-theme","dark");var _m=document.getElementById("themeColor");if(_m)_m.content="#0e1013";}}catch(e){}</script>
-<link rel="stylesheet" href="../assets/site.css?v=20261216v15">
+<link rel="stylesheet" href="../assets/site.css?v=20261216v28">
 </head>
 <body class="page-viewer">
 
@@ -54,23 +54,23 @@
 
 <main class="wrap-viewer">
 
-  <!-- Clean Masthead + All 16 Runs Selector -->
+  <!-- Clean Masthead + 12 Law-Mapped Runs Selector -->
   <section class="viewer-top">
     <div class="viewer-title-row">
       <div>
         <h1>Trajectory Viewer</h1>
-        <p class="viewer-sub">Curated trajectories from our controlled corpus: round-by-round Python diffs on Telemetry, and round summaries, excerpts &amp; token logs on VLIW and AHC014 (unabridged transcripts &amp; best code on Hugging Face).</p>
+        <p class="viewer-sub">Twelve runs mapped to all three scaling laws: four VLIW session and refresh runs for effective work, five Telemetry runs with full Python diffs for idea anchoring, and three execution and width cases including a 4-agent sharing team (all 1,473 scrubbed transcripts on Hugging Face).</p>
       </div>
       <div class="all-runs-ctrl">
-        <label class="label" for="runSelect">Switch run (16)</label>
-        <select id="runSelect" class="select-ctrl" aria-label="Choose from all 16 curated autoresearch runs"></select>
+        <label class="label" for="runSelect">Switch run (12)</label>
+        <select id="runSelect" class="select-ctrl" aria-label="Choose from 12 curated autoresearch runs"></select>
       </div>
     </div>
 
     <!-- 4 Curated Story Cards -->
     <div class="story-row-head">
       <span class="label">4 Featured Case Studies</span>
-      <span class="story-row-hint">Or pick any of the 16 curated runs above</span>
+      <span class="story-row-hint">Or pick any of the 12 law-mapped runs above</span>
     </div>
     <div class="story-grid" id="storyCards" role="group" aria-label="Featured trajectories"></div>
 
@@ -98,6 +98,7 @@
         </div>
       </div>
     </div>
+    <div class="peer-bar" id="peerBar" role="tablist" aria-label="Team peer agents" hidden></div>
     <div class="chart-host" id="scoreChartHost"></div>
   </section>
 
@@ -109,6 +110,7 @@
         <div class="filter-pills" id="filterSeg" role="group" aria-label="Filter rounds">
           <button type="button" data-filter="all" aria-pressed="true">All</button>
           <button type="button" data-filter="best" aria-pressed="false">New best</button>
+          <button type="button" data-filter="relay" aria-pressed="false" hidden>Peer relay</button>
           <button type="button" data-filter="refresh" aria-pressed="false" hidden>Refresh</button>
           <button type="button" data-filter="stall" aria-pressed="false" hidden>Stall</button>
         </div>
@@ -124,7 +126,7 @@
           <h3 class="insp-title" id="inspTitle">Loading run...</h3>
           <span class="insp-delta-pill" id="inspDeltaPill" hidden></span>
           <span class="insp-status-pill" id="inspStatusPill" hidden></span>
-          <a class="insp-logonly-badge" id="inspLogOnlyBadge" href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer" hidden>Log-only trace &middot; unabridged transcripts &amp; best code on Hugging Face &nearr;</a>
+          <a class="insp-logonly-badge" id="inspLogOnlyBadge" href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer" hidden>Round logs &middot; full traces on HF &nearr;</a>
         </div>
         <div class="insp-nav">
           <button type="button" class="nav-btn" id="prevRoundBtn" title="Previous round (Left / k)">&larr; Prev</button>
@@ -176,8 +178,8 @@
   </div>
 </footer>
 
-<script src="../data/otel-index.js?v=20261216v15"></script>
-<script src="../data/embedded-runs.js?v=20261216v15"></script>
-<script src="../assets/viewer.js?v=20261216v15"></script>
+<script src="../data/otel-index.js?v=20261216v28"></script>
+<script src="../data/embedded-runs.js?v=20261216v28"></script>
+<script src="../assets/viewer.js?v=20261216v28"></script>
 </body>
 </html>
