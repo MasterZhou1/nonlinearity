@@ -2144,6 +2144,14 @@
 
     var startId = state.manifest.some(function (r) { return r.id === reqRun; }) ? reqRun : "tel-tr-14";
     selectRun(startId, reqRound, reqPeer);
+
+    if (reqRound !== null && window.innerWidth <= 980) {
+      var scrollTarget = function () {
+        var pane = document.querySelector(".insp-pane");
+        if (pane) pane.scrollIntoView({ behavior: "auto", block: "start" });
+      };
+      setTimeout(scrollTarget, 180);
+    }
   }
 
   if (document.readyState === "loading") {

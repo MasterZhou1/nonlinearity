@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
 <script>try{if(localStorage.getItem("nl-theme")==="dark"){document.documentElement.setAttribute("data-theme","dark");var _m=document.getElementById("themeColor");if(_m)_m.content="#0e1013";}}catch(e){}</script>
-<link rel="stylesheet" href="assets/v2.css?v=20261216v29">
+<link rel="stylesheet" href="assets/v2.css?v=20261216v30">
 </head>
 <body>
 
@@ -56,7 +56,7 @@
 
   <!-- ==================== HERO ==================== -->
   <header class="hero col">
-    <p class="label">Technical Report &middot; December 2026 &middot; <a href="https://doi.org/10.5281/zenodo.25282241" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap;">DOI 10.5281/zenodo.25282241</a></p>
+    <p class="label">Technical Report &middot; December 2026 &middot; <a href="https://doi.org/10.5281/zenodo.25282241" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap;">Code Archive DOI 10.5281/zenodo.25282241</a></p>
     <h1>Scaling Laws for <em>Autoresearch</em> Agents</h1>
     <p class="deck">
       One run at a time, autonomous research is discrete, rugged, and high&#8209;variance. In aggregate, it obeys three scaling laws that govern how fast agents climb, why they stall, and when parallel teams actually beat running solo.
@@ -116,7 +116,7 @@
       <ul class="brief-list">
         <li><strong>Depth: autoresearch is not a black box; return on compute is predictable.</strong> Counting hours, rounds, or cached prompt re-reads hides the pattern. Measure progress in newly generated tokens (actual thinking and output), and runs collapse onto one power law: like climbing toward an exam ceiling, doubling effective work roughly halves the remaining gap, forecasting 4&times;&ndash;8&times; more compute within ~1%.</li>
         <li><strong>Reach: when an agent stalls, diagnose the bottleneck instead of piling on compute.</strong> Every stall traces to one of three failure modes: the agent stops trying, cannot invent a new design, or cannot land the edit. Paired interventions pinpoint which fix relieves each bottleneck, giving a simple rule for any agent skill or harness: if a tweak does not relieve one of these three bottlenecks, it cannot move the frontier.</li>
-        <li><strong>Width: independent parallel agents hit a hard wall; small-team code relay breaks it.</strong> Launching <span class="math"><i>N</i></span> isolated agents buys lottery tickets, not insight: at a flat edge, 10&times; agents shrink the gap to ~1/10 and 100&times; to ~1/100, yet infinite isolated copies never cross a missing breakthrough. Relaying verified code inside small sharing teams (10&times;10) crosses that wall and leads 4/4 benchmarks among the four organizational baselines, while giant 100-agent forums collapse diversity and central managers lose 4/4 to running solo.</li>
+        <li><strong>Width: independent parallel agents hit a hard wall; small-team code relay breaks it.</strong> Launching <span class="math"><i>N</i></span> isolated agents buys lottery tickets, not insight: at a flat edge, 10&times; agents shrink the gap to ~1/10 and 100&times; to ~1/100, yet under a strict hard edge (zero single-run support beyond the boundary), isolated copies never cross it regardless of <span class="math"><i>N</i></span>. Relaying verified code inside small sharing teams (10&times;10) crosses that wall and leads 4/4 benchmarks among the four organizational baselines, while giant 100-agent forums collapse diversity and central managers lose 4/4 to running solo.</li>
       </ul>
     </div>
 
@@ -482,6 +482,7 @@
             </div>
           </div>
           <div class="interactive-body" id="depthChartHost"></div>
+          <p class="mobile-scroll-hint" aria-hidden="true">Swipe chart horizontally to inspect &rarr;</p>
         </div>
         <figcaption>
           <strong>Figure 2. Rounds versus effective work <span class="math"><i>W</i></span>.</strong> Counting newly generated tokens collapses stalled single sessions and stall-refreshed runs onto one power law whose early fit forecasts unseen refreshes 8&times; ahead within ~1%. Switch to <span class="math"><i>W</i></span>, toggle <code>Log-log</code>, and hover to inspect cycles and forecast error.
@@ -547,6 +548,7 @@
                 </tbody>
               </table>
             </div>
+            <p class="mobile-scroll-hint" aria-hidden="true">Swipe table horizontally to view all columns &rarr;</p>
             <p class="matrix-note">
               Paired branches start from identical stalled commits on disk, holding code and notes fixed while varying one intervention. Full proofs and sign-flip tests appear in Section 2.2, Section 5, and Appendix A.2 of the <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Technical Report (PDF)</a>.
             </p>
@@ -609,6 +611,7 @@
             </div>
           </div>
           <div class="interactive-body" id="ideaMapHost"></div>
+          <p class="mobile-scroll-hint" aria-hidden="true">Swipe chart horizontally to inspect &rarr;</p>
           <div class="idea-ctrl-bar">
             <div class="idea-ctrl-top">
               <button type="button" class="idea-play-btn" id="ideaPlayBtn" aria-label="Replay trajectory animation">&#9654; Replay 0&rarr;15</button>
@@ -639,7 +642,7 @@
       <div class="col prose">
         <h2 id="h-width">Width: why parallel solo hits a wall, and how topology decides who wins</h2>
         <p>
-          Scientific discovery keeps only the single best verified program, not an average answer (an <strong>extreme-value Best-of-<span class="math"><i>N</i></span> problem</strong>). Running <span class="math"><i>N</i></span> independent agents is therefore like buying more lottery tickets from the same pool: the gap to an invisible wall (<span class="math"><i>L</i><sub>edge</sub></span>) keeps shrinking, yet no number of isolated copies ever crosses it. More tickets raise the odds of getting lucky without widening what a single agent can see.
+          Scientific discovery keeps only the single best verified program, not an average answer (an <strong>extreme-value Best-of-<span class="math"><i>N</i></span> problem</strong>). Running <span class="math"><i>N</i></span> independent agents is therefore like buying more lottery tickets from the same pool: under a strict hard edge where single runs have zero probability beyond <span class="math"><i>L</i><sub>edge</sub></span>, the gap keeps shrinking yet no number of isolated copies crosses it, and finite-budget LLM pools likewise flatten whenever a missing breakthrough stays out of reach. More tickets raise the odds of getting lucky without widening what a single agent can see.
         </p>
         <p>
           What breaks the wall is <strong>small-team code relay</strong>: letting peers inspect and build on each other&rsquo;s verified breakthroughs while keeping separate teams diverse. On VLIW, independent Haiku runs stall short of one register-caching optimization (keeping the top four tree levels in registers); clean refreshes cross that wall in 5/8 starts (versus 1/8 for in-session hints), and small sharing teams beat isolated pairs 6/6.
@@ -684,6 +687,7 @@
             </div>
           </div>
           <div class="interactive-body" id="widthChartHost"></div>
+          <p class="mobile-scroll-hint" aria-hidden="true">Swipe chart horizontally to inspect &rarr;</p>
           <div class="slider-bar">
             <div class="slider-top">
               <label class="slider-label" for="widthSlider" id="widthReadout">N = 16</label>
@@ -807,7 +811,7 @@
       <div class="col prose">
         <h2 id="h-external">What holds outside our harness</h2>
         <p>
-          In <strong><a href="https://arxiv.org/abs/2611.09798" target="_blank" rel="noopener noreferrer">Wang et al. (2026)</a></strong>, twelve full-shell benchmarks across four unseen models reproduce both turn-by-turn output collapse and hard parallel edges; our bounded edge curve halves forecast error relative to Gaussian and log-linear baselines, and fixed <span class="math">1/<i>N</i></span> halves parallel-gain error once batch drift is removed.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn2" data-sn="sn2" title="Toggle margin note 2">2</button><span class="sidenote" id="sn2" role="note"><span class="sn-num">2</span> <a href="https://huggingface.co/datasets/junlinw/autoresearch-solo-vs-forum" target="_blank" rel="noopener noreferrer"><code>junlinw/autoresearch-solo-vs-forum</code></a>: 14,325 graded agent trajectories across 1,521 source runs on Qwen3.8, DeepSeek-V4.1, GLM-5.2, and GPT-5.6-sol. Output collapsed 21&times;&ndash;79&times; by turn 8 across 2,167 CLI trials. Across 18 disjoint continuous model&ndash;task cells (1,803 graded solo agents), 16-pilot bounded median error on 80&ndash;90 unseen agents is 19.0% vs. 33.2% Gaussian, 37.4% log-linear, and 17.6% raw carry-forward; once batch drift is removed, fixed 1/<i>N</i> beats carry-forward on 17/18 cells.</span>
+          In <strong><a href="https://arxiv.org/abs/2611.09798" target="_blank" rel="noopener noreferrer">Wang et al. (2026)</a></strong>, twelve full-shell benchmarks across four unseen models reproduce both turn-by-turn output collapse and hard parallel edges; our bounded edge curve reduces median forecast error by 43&ndash;49% relative to Gaussian and log-linear baselines (raw pilot-maximum carry-forward is comparable on raw levels due to cross-batch drift; once batch drift is removed, fixed <span class="math">1/<i>N</i></span> cuts within-batch parallel-gain error nearly in half and wins 17/18 cells).<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn2" data-sn="sn2" title="Toggle margin note 2">2</button><span class="sidenote" id="sn2" role="note"><span class="sn-num">2</span> <a href="https://huggingface.co/datasets/junlinw/autoresearch-solo-vs-forum" target="_blank" rel="noopener noreferrer"><code>junlinw/autoresearch-solo-vs-forum</code></a>: 14,325 graded agent trajectories across 1,521 source runs on Qwen3.8, DeepSeek-V4.1, GLM-5.2, and GPT-5.6-sol. Output collapsed 21&times;&ndash;79&times; by turn 8 across 2,167 CLI trials. Across 18 disjoint continuous model&ndash;task cells (1,803 graded solo agents), 16-pilot bounded median error on 80&ndash;90 unseen agents is 19.0% vs. 33.2% Gaussian (43% lower), 37.4% log-linear (49% lower), and 17.6% raw pilot-max carry-forward; once batch drift is removed, fixed 1/<i>N</i> cuts within-batch parallel-gain error from 12.25% (carry-forward) to 6.32% and wins 17/18 cells.</span>
         </p>
         <p>
           On <strong><a href="https://openssi.dev/frontier-ai4s/" target="_blank" rel="noopener noreferrer">OpenSSI FrontierAI4S v0.1</a></strong>, twenty 48-hour H100 AI-for-Science tasks confirm our diminishing-return and discrete-leap dynamics in wall-clock hours (public logs omit generated tokens). Twelve-hour power-law extrapolations cut forecast RMSE over hours 13&ndash;48 by 4&times; over log-linear on Claude Fable 5.2, while GPT-6 Astra&rsquo;s slower aggregate climb stays closer to log-linear; across both models, gain per dollar drops 20&times; from first to last quarter and one or two leaps drive most progress.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn3" data-sn="sn3" title="Toggle margin note 3">3</button><span class="sidenote" id="sn3" role="note"><span class="sn-num">3</span> 40 full 48-hour H100 runs (20 Claude Fable 5.2, 20 GPT-6 Astra) under flat spend. On Astra&rsquo;s 20-task mean, shallow log-linear beats free power-law 3.8&times;; top 1&ndash;2 leaps supply 56&ndash;77% of positive jump gains (the sum of discrete score jumps).</span>
@@ -914,8 +918,8 @@
   type        = {Technical Report},
   year        = {2026},
   month       = dec,
-  doi         = {10.5281/zenodo.25282241},
-  url         = {https://nonlinearity.net/autoresearch-scaling}
+  url         = {https://nonlinearity.net/autoresearch-scaling/},
+  note        = {Code and artifact archive: https://doi.org/10.5281/zenodo.25282241}
 }</pre>
       </div>
     </section>

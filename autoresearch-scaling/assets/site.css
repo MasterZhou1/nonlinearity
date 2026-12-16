@@ -1477,14 +1477,15 @@ code, pre, .mono { font-family: var(--mono); }
 
 @media (max-width: 580px) {
   .top { padding-inline: 14px; }
-  .top-inner { gap: 0.45rem; }
-  .mark { font-size: 1rem; gap: 0.34rem; }
-  .mark svg { width: 16px; height: 16px; }
-  .top-right { gap: 0.52rem; }
-  .nav-links, .nav-tabs { gap: 0.54rem; }
-  .nav-links a, .nav-tabs a { font-size: 0.74rem; }
-  .theme { width: 28px; height: 28px; }
-  .theme svg { width: 13px; height: 13px; }
+  .top-inner { gap: 0.5rem; }
+  .mark { font-size: 1rem; gap: 0.34rem; min-width: 32px; min-height: 32px; justify-content: center; }
+  .mark span { display: none; }
+  .mark svg { width: 20px; height: 20px; }
+  .top-right { gap: 0.62rem; }
+  .nav-links, .nav-tabs { gap: 0.72rem; }
+  .nav-links a, .nav-tabs a { font-size: 0.78rem; }
+  .theme { width: 30px; height: 30px; }
+  .theme svg { width: 14px; height: 14px; }
   .story-grid { grid-template-columns: 1fr; }
   .all-runs-ctrl { flex-direction: column; align-items: stretch; gap: 0.35rem; flex: 1 1 100%; }
   .select-ctrl { padding-right: 2.75rem; background-position: right 0.72rem center; }
