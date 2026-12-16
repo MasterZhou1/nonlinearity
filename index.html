@@ -326,11 +326,23 @@ p{margin:0}
 .note{margin-top:1.4rem;font-size:.9rem;color:var(--muted)}
 .entries{list-style:none;margin:2.6rem 0 0;padding:0;border-top:1px solid var(--line)}
 .entry{display:grid;grid-template-columns:7rem minmax(0,1fr) auto;gap:.4rem 1.6rem;align-items:baseline;padding:1.4rem 0;border-bottom:1px solid var(--line)}
+a.entry{color:inherit;text-decoration:none;transition:background .2s}
+a.entry:hover .e-title{color:var(--accent)}
+a.entry:focus-visible{outline:1.5px solid var(--accent);outline-offset:3px;border-radius:4px}
 .e-date{font-family:var(--mono);font-size:.75rem;color:var(--muted)}
 .e-body{display:flex;flex-direction:column;gap:.3rem;min-width:0}
-.e-title{font-family:var(--display);font-size:1.6rem;line-height:1.15}
+.e-title{font-family:var(--display);font-size:1.6rem;line-height:1.15;transition:color .2s}
 .e-sum{color:var(--soft);font-size:.95rem;max-width:40em}
 .e-kind{font-family:var(--mono);font-size:.75rem;color:var(--muted);white-space:nowrap}
+.latest-link{margin-top:2rem;display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:.35rem .85rem;padding:.65rem 1rem;border:1px solid var(--line-2);border-radius:10px;background:var(--bg-2);color:var(--ink);text-decoration:none;transition:border-color .2s,background .2s;max-width:100%}
+.latest-link:hover{border-color:var(--accent);background:var(--accent-wash)}
+.latest-link:focus-visible{outline:1.5px solid var(--accent);outline-offset:2px}
+.latest-tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.latest-title{font-family:var(--display);font-size:1.25rem;line-height:1.15}
+.latest-arr{font-family:var(--sans);font-size:.9rem;color:var(--muted);transition:transform .2s,color .2s}
+.latest-link:hover .latest-arr{transform:translateX(2px);color:var(--accent)}
+.a-proj{margin-top:.35rem;display:inline-flex;align-items:center;gap:.3rem;font-size:.85rem;color:var(--accent);text-decoration:underline 1px var(--line-2);text-underline-offset:.28em;width:fit-content}
+.a-proj:hover{text-decoration-color:var(--accent)}
 
 main{min-height:calc(100svh - 65px - 8rem)}
 footer{margin-top:4rem;padding-bottom:1.6rem;font-size:.85rem;color:var(--muted)}
@@ -465,6 +477,7 @@ footer a:hover{color:var(--ink);border-bottom-color:var(--accent)}
 <h1>Anything that learns from its <em>own best</em> stops being linear.</h1>
 <p class="lead">Trying more, on its own, climbs a straight line: steady and slow. Keep what works, learn from it and try again: the line bends upward, and keeps bending as long as every part of the loop keeps improving. People have always worked this way. Models now do too, and much faster.</p>
 <p class="key"><span class="k"><i></i>search alone</span><span class="k"><i class="a"></i>learning from the best</span></p>
+<a class="latest-link" href="./autoresearch-scaling/"><span class="latest-tag">Report · Dec 2026</span><span class="latest-title">Scaling Laws for Autoresearch Agents</span><span class="latest-arr" aria-hidden="true">→</span></a>
 </div>
 </div>
 
@@ -632,7 +645,7 @@ footer a:hover{color:var(--ink);border-bottom-color:var(--accent)}
 <div class="who-body"><p class="body">Nonlinearity is an independent AI research lab working on systems that close the loop on their own: search, keep what works, learn from it and search again. We work across training, search and verification, and on where the three meet.</p>
 <p class="body">We think general intelligence is already here. What it still lacks is the loop that makes it compound, and that loop is starting to close: AI now does a growing share of AI research itself. We want it to turn as fast as it can.</p>
 <p class="body">Founded by <a href="https://masterzhou1.github.io/" target="_blank" rel="noopener noreferrer">Yufa Zhou</a>, a CS PhD student at Duke with papers at ICLR, NeurIPS and ICML.</p>
-<div class="more"><button class="btn primary" type="button" data-go="research">See the research map →</button><button class="btn" type="button" data-go="writing">See the writing</button></div></div>
+<div class="more"><a class="btn primary" href="./autoresearch-scaling/">Scaling Laws for Autoresearch Agents →</a><button class="btn" type="button" data-go="research">Research map</button><button class="btn" type="button" data-go="writing">Writing</button></div></div>
 <dl class="facts">
 <div><dt>contact</dt><dd><a id="mail" href="mailto:hi@nonlinearity.net">hi@nonlinearity.net</a><button class="copy" type="button" id="copyMail">copy</button></dd></div>
 <div><dt>scholar</dt><dd><a href="https://scholar.google.com/citations?user=UeChpkIAAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Google Scholar</a></dd></div>
@@ -657,18 +670,18 @@ footer a:hover{color:var(--ink);border-bottom-color:var(--accent)}
 <div class="col" data-term="verification"><div class="col-head"><span class="col-sym">log 1/<i>ε</i></span><span class="col-name">Verification</span><span class="col-role">how rarely the check is fooled</span></div>
 <ul><li><span class="a-name">Benchmarks</span><span class="a-sum">Decide what counts as passing, and resist being gamed.</span></li><li><span class="a-name">Environments</span><span class="a-sum">Build places where an attempt can actually be run and judged.</span></li><li><span class="a-name">Interpretability</span><span class="a-sum">Check what was learned, not only what was scored.</span></li></ul></div>
 <div class="col" data-term="loop"><div class="col-head"><span class="col-sym"><span class="arr">↺</span></span><span class="col-name">The loop</span><span class="col-role">what works becomes training data</span></div>
-<ul><li><span class="a-name">Autoresearch</span><span class="a-sum">Models that run the research loop end to end.</span></li><li><span class="a-name">Self-improvement</span><span class="a-sum">Where the loop compounds, and where it stalls.</span></li></ul></div>
+<ul><li><span class="a-name">Autoresearch</span><span class="a-sum">Models that run the research loop end to end.</span><a class="a-proj" href="./autoresearch-scaling/">Scaling Laws for Autoresearch Agents →</a></li><li><span class="a-name">Self-improvement</span><span class="a-sum">Where the loop compounds, and where it stalls.</span></li></ul></div>
 </div>
 
 
-<p class="note">Projects will appear under these areas as they ship.</p>
+<p class="note">Additional projects will appear under these areas as they ship.</p>
 </section>
 
 <section class="panel" id="writing" role="tabpanel" aria-labelledby="t-writing" hidden>
 <div class="page-head"><p class="label">Writing</p>
 <h1>Essays and notes from <em>Nonlinearity</em>.</h1>
 <p class="body">Essays lay out the view. Notes report what each project found.</p></div>
-<ul class="entries"><li><div class="entry"><span class="e-date">forthcoming</span><span class="e-body"><span class="e-title">The Loop</span><span class="e-sum">People and models run the same cycle: put work out where it can be judged, take back what survived. Why that cycle bends a straight line, why each curve still flattens, and what it takes for the loop to keep turning.</span></span><span class="e-kind">essay</span></div></li></ul>
+<ul class="entries"><li><a class="entry" href="./autoresearch-scaling/"><span class="e-date">Dec 2026</span><span class="e-body"><span class="e-title">Scaling Laws for Autoresearch Agents</span><span class="e-sum">Across 1,473 controlled runs and 32 public benchmarks, viewing research as optimization in program space yields three predictable scaling laws along depth, reach, and width. Includes interactive figures, trajectory viewer, code, and 2.86 GB of full trajectories.</span></span><span class="e-kind">report</span></a></li><li><div class="entry"><span class="e-date">forthcoming</span><span class="e-body"><span class="e-title">The Loop</span><span class="e-sum">People and models run the same cycle: put work out where it can be judged, take back what survived. Why that cycle bends a straight line, why each curve still flattens, and what it takes for the loop to keep turning.</span></span><span class="e-kind">essay</span></div></li></ul>
 </section>
 </main>
 
