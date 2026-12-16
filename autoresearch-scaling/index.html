@@ -85,10 +85,7 @@
 
     <div class="tldr">
       <p>
-        Over 100 rounds, an autonomous coding or research agent improves in bursts: long flat stretches, then a jump. When a run stalls, the options are to add rounds, run <code>/compact</code>, start a fresh session, add parallel agents, or upgrade the model, and the choice is usually a guess.
-      </p>
-      <p>
-        We treat autonomous research as stateful optimization in code space: propose an edit, run an automated verifier, keep the best commit. <strong>1,473 controlled runs</strong> and <strong>32 public engineering and science benchmarks</strong> spanning six unseen model families give four empirical laws for why runs stall and where to spend compute next.
+        When a long-running coding or research agent stalls, the choice between more rounds, <code>/compact</code>, a fresh session, parallel agents, or a stronger model is usually a guess. <strong>1,473 controlled runs</strong> and <strong>32 public engineering and science benchmarks</strong> give four empirical laws for why runs stall and where to spend compute next.
       </p>
     </div>
   </div>
@@ -256,7 +253,7 @@
     </div>
 
     <div class="diag-foot">
-      <span><strong>Scaling out with parallel agents?</strong> Independent pools stop at the single-run ceiling. Use <strong>small sharing teams (8&ndash;10 peers)</strong> in place of solo pools, one large forum, or a centralized manager.</span>
+      <span><strong>Scaling out with parallel agents?</strong> Use <strong>small sharing teams (8&ndash;10 peers)</strong>; independent pools stop at the single-run ceiling.</span>
       <a href="#sec-teams">See 100-agent benchmarks &rarr;</a>
     </div>
   </aside>
@@ -266,12 +263,12 @@
 <section class="sec" id="sec-tokens" aria-labelledby="h-tokens">
   <div class="col prose">
     <span class="sec-num">01</span>
-    <h2 id="h-tokens">Stop counting rounds or total tokens: generated tokens collapse the curve</h2>
+    <h2 id="h-tokens">Generated tokens, not rounds, collapse the curve</h2>
     <p>
-      An autonomous research agent runs a stateful loop: propose a code edit from the best saved program, test it with an automated verifier, keep the commit if it wins. Our main task is <strong>CPU kernel optimization</strong> on Anthropic&rsquo;s VLIW simulator, where agents take a 147,734-cycle baseline down to about 1,013 cycles (~145&times;). As a session ages, two effects distort the usual compute axes. Thinking per turn shrinks 9&times; while stalled rounds still count as rounds, and cached prompt re-reads grow to <strong>91%&ndash;99% of billed tokens</strong> (up to 182&times; the generated tokens on Opus, 49&times;&ndash;555&times; across four external model families).
+      An autoresearch agent runs a stateful loop: propose a code edit, run an automated verifier, keep the best commit. As a session ages on <strong>CPU kernel optimization</strong>, thinking per turn shrinks 9&times; and cached prompt re-reads grow to <strong>91%&ndash;99% of billed tokens</strong>, so rounds and billed tokens both misstate the work done.
     </p>
     <p>
-      <strong>Cumulative generated tokens</strong> <var>W</var>, thinking plus visible output with cached re-reads excluded, removes both distortions. Single sessions and stall-triggered fresh sessions fall on <strong>one power-law curve to within 1%</strong> of runtime. Fitted only to stopped single sessions, that curve forecasts held-out refreshed runs <strong>8&times; ahead</strong> on Haiku 5.5 and 5.5&times; ahead on Sonnet 5.5, within 1% of total runtime.
+      <strong>Cumulative generated tokens</strong> <var>W</var>, thinking plus visible output, remove both distortions. Single sessions and stall-triggered fresh sessions fall on <strong>one power-law curve to within 1%</strong>, and that curve, fitted to single sessions, forecasts refreshed runs <strong>8&times; ahead</strong> on Haiku 5.5 and 5.5&times; ahead on Sonnet 5.5.
     </p>
   </div>
 
@@ -290,7 +287,7 @@
       <div class="plate-body" id="heroPlateHost"></div>
     </div>
     <figcaption>
-      <strong>Figure 1.</strong> By rounds, long single sessions (<em>n</em> = 16) sit 11% above stall-triggered fresh sessions (<em>n</em> = 4) at round 120, a gap of 118 cycles. By generated tokens <var>W</var> the two curves agree within 1% (9 cycles). Long sessions follow the same curve and stop generating useful work earlier along it.
+      <strong>Figure 1.</strong> By rounds, long single sessions sit 11% above stall-triggered fresh sessions at round 120. By generated tokens <var>W</var>, the two curves agree within 1%.
     </figcaption>
   </figure>
 
@@ -373,12 +370,9 @@
 <section class="sec" id="sec-stalls" aria-labelledby="h-stalls">
   <div class="col prose">
     <span class="sec-num">02</span>
-    <h2 id="h-stalls">Stalls come from worn history, not context length (and <code>/compact</code> makes it worse)</h2>
+    <h2 id="h-stalls">Stalls come from worn history, not context length</h2>
     <p>
-      Long sessions stall well short of what the model can do. To separate context length from the content of the history, we branched four interventions from the <strong>same stalled commits</strong> on CPU kernel optimization, with source code and experiment logs identical and only the conversation history changed.
-    </p>
-    <p>
-      A <strong>clean fresh session</strong> revives 16/16 stalled runs (40.6 cycles faster, <em>p</em> = 3.1 &times; 10<sup>&minus;5</sup>); we take its recovery as 100%. Prepending <strong>300,000 tokens of unrelated neutral text</strong> keeps <strong>96%</strong> of that recovery, and 520,000 neutral tokens still beat continuing in 16/16 runs, so length does not cause the stall. Seeding the fresh session with a <strong><code>/compact</code>-style summary</strong> of the worn chat keeps only <strong>52%</strong>. An audit of 147 summaries from 80 live Claude Code <code>/compact</code> runs shows why: 92%&ndash;100% carry past failures forward and 29%&ndash;38% state that the options are exhausted, so the stall is rebuilt in the new window.
+      We branched four interventions from the <strong>same stalled commits</strong>, with code and experiment logs identical and only the conversation history changed. A <strong>clean fresh session</strong> revives 16/16 stalled runs. Prepending <strong>300,000 tokens of unrelated text</strong> keeps <strong>96%</strong> of that recovery, so length does not cause the stall. A <strong><code>/compact</code>-style summary</strong> of the worn chat keeps <strong>52%</strong>: of 147 audited summaries, 92%&ndash;100% carry past failures forward.
     </p>
   </div>
 
@@ -387,13 +381,13 @@
       <div class="essay-plate-head">
         <div>
           <div class="plate-title">What revives a stalled agent</div>
-          <p class="plate-sub">10-round recovery from identical stalled CPU-kernel commits &middot; 100% = clean fresh session (&plusmn;1 SE)</p>
+          <p class="plate-sub">10-round recovery from identical stalled commits &middot; 100% = clean fresh session (&plusmn;1 SE)</p>
         </div>
       </div>
       <div class="plate-body" id="sessionSvgHost"></div>
     </div>
     <figcaption>
-      <strong>Figure 2.</strong> Recovery over 10 rounds from identical stalled commits. Neutral filler of 300k tokens leaves recovery at 96%, a carried-over <code>/compact</code> summary leaves 52%, and continuing the worn chat recovers 4% &plusmn; 4%.
+      <strong>Figure 2.</strong> Unrelated filler leaves recovery nearly intact, a carried-over <code>/compact</code> summary halves it, and continuing the worn chat recovers almost nothing.
     </figcaption>
   </figure>
 </section>
@@ -404,10 +398,7 @@
     <span class="sec-num">03</span>
     <h2 id="h-review">A review outside the edit loop finds new architectures, with the same model</h2>
     <p>
-      Once fresh sessions stop improving the score, session wear is no longer the bottleneck. Our <strong>lossless data compression</strong> task is a sensor telemetry codec that compresses ~50 kB raw logs toward a 6.4 kB theoretical coding limit, 6&times; smaller than <code>lzma</code>. There, <strong>55 of 58</strong> unaided runs keep encoding records row by row and do not arrive at <strong>per-device streams</strong> (a device-major layout), although 16/16 runs implement that architecture once told.
-    </p>
-    <p>
-      The cause is <strong>local diff anchoring</strong>: a request for an incremental edit keeps the agent inside the current code layout. One standalone review outside the edit loop breaks it with the <strong>same Haiku model</strong>: 6/8 runs invent per-device streams against 0/8 after a normal clean refresh, files shrink by a further 326 B/log across all 8 paired stalls (<em>p</em> = 0.0078), and the review costs $0.31. With Opus as the one-turn reviewer the rate is <strong>7/8</strong> (452 B/log smaller than refresh, $1.61).
+      Once fresh sessions stop helping, the bottleneck is <strong>local diff anchoring</strong>: a request for an incremental edit keeps the agent inside the current code layout. On <strong>lossless data compression</strong> (a sensor telemetry codec), <strong>55 of 58</strong> unaided runs keep encoding records row by row, although 16/16 implement <strong>per-device streams</strong> once told. One standalone review outside the edit loop, with the <strong>same Haiku model</strong>, finds that architecture in 6/8 stalled runs against 0/8 after a clean refresh, for $0.31. Opus as the reviewer reaches <strong>7/8</strong>.
     </p>
   </div>
 
@@ -429,7 +420,7 @@
         </div>
       </div>
       <div class="inline-diff-foot">
-        <span>Python diff from lossless compression run <code>tel-tr-14</code> (final best 6,588 B/log, 6.1% below the stall, within 3% of the 6,397 B theoretical limit).</span>
+        <span>Final best 6,588 B/log, within 3% of the 6,397 B theoretical limit.</span>
         <a class="text-link" href="./trajectories/index.html?run=tel-tr-14&amp;round=2">Inspect full trajectory &amp; diff &rarr;</a>
       </div>
     </div>
@@ -438,21 +429,21 @@
       <div class="essay-plate-head">
         <div>
           <div class="plate-title">Breakthrough rate: 1-turn standalone review vs. normal editing</div>
-          <p class="plate-sub">Lossless data compression (sensor telemetry) &middot; runs inventing per-device streams, out of 8 paired stalls</p>
+          <p class="plate-sub">Runs inventing per-device streams, out of 8 paired stalls</p>
         </div>
       </div>
       <div class="plate-body" id="ideaSvgHost"></div>
     </div>
 
     <figcaption>
-      <strong>Figure 3.</strong> Top: one standalone review with the same Haiku model deletes the row-by-row rank predictor and rewrites the codec around per-device streams in one commit (6,930 &rarr; 6,634 B/log). Bottom: across 8 paired stalled commits on 100 held-out logs, clean editing finds the architecture 0/8 times, Haiku review 6/8, and Opus review 7/8.
+      <strong>Figure 3.</strong> Top: one same-model review rewrites the codec around per-device streams in one commit. Bottom: runs that find the architecture across 8 paired stalled commits.
     </figcaption>
   </figure>
 
   <div class="col prose sub-block" id="fig-exec">
     <h3>Two remaining failure modes: execution ceilings and noisy judges</h3>
     <p>
-      When the agent already has the winning idea, refreshes, hints and reviews stop helping. At Haiku&rsquo;s floor on <strong>CPU kernel optimization</strong> (1,013 cycles, with the shell removed from our harness to isolate execution), Haiku proposes 7 of 8 Opus idea families but rarely lands coupled multi-part refactors: its median diff is 13&ndash;14 lines against 62&ndash;672 for Opus. Every-round refreshes (+0.0%), explicit hints (+0.3%, n.s.) and standalone reviews (+0.3%, n.s.) stay near zero. A <strong>live shell</strong> gives +0.5% alone and +1.3% with hints; <strong>Sonnet 5.5</strong> gives +1.2%, and <strong>Opus 5.5</strong> gives <strong>+3.1%</strong> on 8/8 commits, about half of the remaining gap to the best observed Opus result.
+      When the agent already has the winning idea, refreshes, hints and reviews stop helping. At Haiku&rsquo;s floor on <strong>CPU kernel optimization</strong> (shell removed from the harness), Haiku proposes 7 of 8 Opus idea families but rarely lands coupled multi-part refactors. A <strong>live shell</strong> or a stronger model moves the score, up to <strong>+3.1%</strong> with Opus 5.5.
     </p>
   </div>
 
@@ -461,19 +452,19 @@
       <div class="essay-plate-head">
         <div>
           <div class="plate-title">At an execution ceiling, only live tools or stronger models move the score</div>
-          <p class="plate-sub">20-round speedup relative to Haiku&rsquo;s CPU-kernel floor (1,013 cycles) &middot; 95% CI &middot; higher is faster &rarr;</p>
+          <p class="plate-sub">20-round speedup over Haiku&rsquo;s CPU-kernel floor &middot; 95% CI &middot; higher is faster &rarr;</p>
         </div>
       </div>
       <div class="plate-body" id="execSvgHost"></div>
     </div>
     <figcaption>
-      <strong>Figure 4.</strong> Paired interventions at Haiku&rsquo;s CPU-kernel floor. Refreshes, hints and reviews are statistically indistinguishable from zero; shell access, Sonnet and Opus each move the score.
+      <strong>Figure 4.</strong> Paired interventions at Haiku&rsquo;s CPU-kernel floor. Refreshes, hints and reviews are statistically indistinguishable from zero.
     </figcaption>
   </figure>
 
   <div class="col prose sub-block">
     <p>
-      Scaling also needs a low-noise verifier. In <strong>5-minute neural-net training</strong> (<em>nanochat</em>), run-to-run seed variance exceeds late improvements by more than 5&times;, and keep-best selection turns into a <strong>winner&rsquo;s curse</strong>: a lucky noisy score becomes the record, <strong>75% of real breakthroughs are discarded</strong>, and held-out performance degrades.
+      Scaling also needs a low-noise verifier. When run-to-run variance exceeds late improvements, as in <strong>5-minute neural-net training</strong> (<em>nanochat</em>), keep-best selection turns into a <strong>winner&rsquo;s curse</strong>: a lucky score becomes the record and <strong>75% of real breakthroughs are discarded</strong>.
     </p>
   </div>
 
@@ -482,13 +473,13 @@
       <div class="essay-plate-head">
         <div>
           <div class="plate-title">Noisy verifiers throw away 75% of real breakthroughs</div>
-          <p class="plate-sub">Controlled noise injected into the exact CPU-kernel verifier, up to 5-minute neural-net training variance (8 Haiku runs per level)</p>
+          <p class="plate-sub">Controlled noise injected into the CPU-kernel verifier &middot; 8 Haiku runs per level</p>
         </div>
       </div>
       <div class="plate-body" id="noisePlateHost"></div>
     </div>
     <figcaption>
-      <strong>Figure 5.</strong> At training-scale noise (&sigma; = 60 cycles, matching 5-minute neural-net training variance), 75% of genuine late breakthroughs are discarded because an earlier commit scored higher by luck. The agent&rsquo;s own score reports a 10-cycle gain while held-out runtime is <strong>95.5 cycles slower</strong>. Multi-seed averaging, acceptance thresholds above 2&sigma;, and held-out checks prevent the inversion.
+      <strong>Figure 5.</strong> At training-scale noise (&sigma; = 60 cycles), the agent&rsquo;s own score reports a 10-cycle gain while held-out runtime is <strong>95.5 cycles slower</strong>.
     </figcaption>
   </figure>
 </section>
@@ -499,10 +490,7 @@
     <span class="sec-num">04</span>
     <h2 id="h-teams">Independent parallel runs hit a wall; small sharing teams cross it</h2>
     <p>
-      More independent agents do not cross a single-run ceiling: best-of-<var>N</var> sampling saturates against a <strong>hard edge</strong>, closing only as 1/<var>N</var> once individual runs cluster near it. Outside the controlled study we audited <strong>12 public full-shell engineering benchmarks</strong> (14,325 runs across four unseen models) and <strong>20 long-horizon scientific environments</strong> (<em>FrontierAI4S</em>, 40 48-hour H100 runs).
-    </p>
-    <p>
-      On <strong>H100 GPU kernel optimization</strong> (attention kernel <code>kda</code>), 100 independent Qwen3.8 agents stop at a hard ceiling because 0/10 top solo runs invent a two-pass segmented scan. When <strong>10 peers share their best verified code</strong>, the team crosses it: <strong>39.8% faster</strong> than 100 solo runs and 2.25&times; faster than a single run, with the same model. DeepSeek-V4.1 finds segmented scan unaided (10/10) and keeps climbing as parallel agents are added.
+      More independent agents do not cross a single-run ceiling: best-of-<var>N</var> sampling saturates against a <strong>hard edge</strong>. On <strong>H100 GPU kernel optimization</strong>, 100 independent Qwen3.8 agents stop there because 0/10 top solo runs invent a two-pass segmented scan. When <strong>10 peers share their best verified code</strong>, the team crosses it and runs <strong>39.8% faster</strong> than 100 solo runs, with the same model.
     </p>
   </div>
 
@@ -517,13 +505,13 @@
       <div class="plate-body" id="kdaSvgHost"></div>
     </div>
     <figcaption>
-      <strong>Figure 6.</strong> Independent Qwen3.8 agents saturate at a hard wall, which a Gaussian extrapolation overshoots, because 0/10 solo runs discover segmented scan. The same 100 agents organized as <strong>10&times;10 small sharing teams</strong> find it and run 40% faster, ahead of a 100-agent shared forum (+29%) and a centralized manager (&minus;6%).
+      <strong>Figure 6.</strong> Independent Qwen3.8 agents saturate at a hard wall that a Gaussian extrapolation overshoots. <strong>10&times;10 small sharing teams</strong> cross it, ahead of a 100-agent shared forum (+29%) and a centralized manager (&minus;6%).
     </figcaption>
   </figure>
 
   <div class="col prose sub-block">
     <p>
-      Across <strong>four 100-agent engineering and science benchmarks</strong> (GPU kernel, graph ML, hydrogeology, geophysics), <strong>10&times;10 small sharing teams</strong> win 4/4, with a +20.8% average gain over 100 independent agents. One <strong>100-agent shared forum</strong> averages +3.6% and converges early on multi-basin tasks, losing to solo runs on hydrogeology and geophysics. A <strong>centralized manager</strong> loses to independent solo pools 4/4 (&minus;10.5% average) as the single planner&rsquo;s context wears out.
+      Across <strong>four 100-agent benchmarks</strong> (GPU kernel, graph ML, hydrogeology, geophysics), <strong>10&times;10 small sharing teams</strong> win 4/4 with a +20.8% average gain over 100 independent agents. One <strong>100-agent shared forum</strong> averages +3.6% and converges early. A <strong>centralized manager</strong> loses to solo pools 4/4 as the single planner&rsquo;s context wears out.
     </p>
   </div>
 
@@ -532,22 +520,22 @@
       <div class="essay-plate-head">
         <div>
           <div class="plate-title">How to organize 100 parallel agents across four benchmarks</div>
-          <p class="plate-sub">Percent gain over 100 independent solo agents &middot; small sharing teams win 4/4</p>
+          <p class="plate-sub">Percent gain over 100 independent solo agents</p>
         </div>
       </div>
       <div class="plate-body" id="topoSvgHost"></div>
     </div>
     <figcaption>
-      <strong>Figure 7.</strong> Sharing verified commits inside 10-agent teams crosses single-run bottlenecks, and keeping 10 separate teams preserves diversity across competing approaches. Centralized managers trail solo agents on all four benchmarks.
+      <strong>Figure 7.</strong> Sharing verified commits inside 10-agent teams crosses single-run bottlenecks, and 10 separate teams preserve diversity across competing approaches.
     </figcaption>
   </figure>
 
   <div class="col prose sub-block">
     <p>
-      The same dynamics appear on 20 <strong>48-hour H100 scientific benchmarks</strong> (<em>FrontierAI4S</em>, 40 runs). On Claude Fable 5.2, a power law fitted to hours 1&ndash;12 forecasts 48-hour held-out scores with <strong>4&times; lower error</strong> than log-linear extrapolation; GPT-6 Astra tracks log-linearly over the 48 hours. Under flat quarterly API spend, held-out gain per dollar drops <strong>20&times;</strong> from Q1 to Q4, 19/40 runs earn zero held-out gain in hours 36&ndash;48, and one or two discrete breakthroughs carry 56%&ndash;77% of total jump gain.
+      The same dynamics appear on 20 <strong>48-hour H100 scientific benchmarks</strong> (<em>FrontierAI4S</em>). On Claude Fable 5.2, a power law fitted to hours 1&ndash;12 forecasts 48-hour held-out scores with <strong>4&times; lower error</strong> than log-linear extrapolation. Under flat quarterly API spend, held-out gain per dollar drops <strong>20&times;</strong> from Q1 to Q4.
     </p>
     <p>
-      This floor-versus-speed split also explains concurrent production evidence from <a href="https://www.anthropic.com/institute/scaling-agents" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s agent teams</a> (Dec 2026). Across 14 internal AI R&amp;D, engineering, math, and science benchmarks, teams of 10, 30, and 100 agents aligned closely on cumulative output tokens (100 agents reached 95% of final score roughly <strong>10&times; faster</strong> using <strong>1.14&times;</strong> the output tokens, with task-dependent team scaling factors of 0.38&ndash;0.91), smaller teams eventually matched larger ones, and a single Opus 5.5 agent (1.9&times;) beat four Opus 5 agents (1.4&times;). Larger teams buy speed within a fixed capability boundary; floor-clearing levers and stronger models shift the boundary itself.
+      <a href="https://www.anthropic.com/institute/scaling-agents" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s agent teams</a> report (Dec 2026) shows the same split: teams of 10, 30, and 100 agents align on cumulative output tokens, and 100 agents reach 95% of the final score about <strong>10&times; faster</strong> for 1.14&times; the tokens. Larger teams buy speed within a fixed capability boundary; floor-clearing levers and stronger models shift the boundary itself.
     </p>
   </div>
 </section>
@@ -558,15 +546,15 @@
     <span class="sec-num">05</span>
     <h2 id="h-rules">Two habits that apply before a stall</h2>
     <p>
-      The <a href="#diag-heading">diagnostic guide</a> at the top maps each stall to its fix. Two measurement habits come first, because they decide whether a stall is visible at all:
+      The <a href="#diag-heading">diagnostic guide</a> maps each stall to its fix. Two measurement habits decide whether a stall is visible at all:
     </p>
 
     <ol class="rules-list">
       <li>
-        <div><strong>Count generated tokens, not rounds or billed tokens.</strong> Track cumulative thinking plus visible output and exclude cached prompt re-reads. A flattening generated-token curve is the first sign of session wear.</div>
+        <div><strong>Count generated tokens, not rounds or billed tokens.</strong> A flattening generated-token curve is the first sign of session wear.</div>
       </li>
       <li>
-        <div><strong>Check the verifier&rsquo;s noise before trusting keep-best.</strong> When run-to-run variance is comparable to late gains, average over seeds, accept only improvements above 2&sigma;, and confirm records on held-out inputs.</div>
+        <div><strong>Check the verifier&rsquo;s noise before trusting keep-best.</strong> Average over seeds, accept only gains above 2&sigma;, and confirm records on held-out inputs.</div>
       </li>
     </ol>
   </div>
@@ -575,7 +563,7 @@
     <span class="label">Open Data &amp; Citation</span>
     <h2 style="margin-top:0.35rem">Artifacts and BibTeX</h2>
     <p>
-      Figures 1&ndash;5 and the <a href="./trajectories/index.html">Trajectory Viewer</a> are built from our released controlled-study corpus (<a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">MasterZhou/autoresearch-scaling</a>: 1,473 runs, 52,875 experiments, full scrubbed transcripts, and best code). Figures 6&ndash;7 and the 48-hour scientific summary come from external public-benchmark runs reported in &sect;7 and Appendix G of the paper.
+      Figures 1&ndash;5 and the <a href="./trajectories/index.html">Trajectory Viewer</a> are built from our released corpus (<a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">MasterZhou/autoresearch-scaling</a>: 1,473 runs, 52,875 experiments, scrubbed transcripts, and best code). Figures 6&ndash;7 and the 48-hour summary come from external public-benchmark runs (&sect;7 and Appendix G of the paper).
     </p>
 
     <div class="bib-card">
