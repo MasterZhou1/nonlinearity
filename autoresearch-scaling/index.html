@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scaling Laws for Autoresearch Agents | Nonlinearity</title>
+<meta name="description" content="Across 1,473 controlled runs and 32 public engineering & science benchmarks, autonomous research agents obey predictable laws along depth, reach, and width.">
+<link rel="canonical" href="https://nonlinearity.net/autoresearch-scaling/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Nonlinearity">
+<meta property="og:title" content="Scaling Laws for Autoresearch Agents">
+<meta property="og:description" content="Across 1,473 controlled runs and 32 public engineering & science benchmarks, autonomous research agents obey predictable laws along depth, reach, and width.">
+<meta property="og:url" content="https://nonlinearity.net/autoresearch-scaling/">
+<meta property="og:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Scaling Laws for Autoresearch Agents">
+<meta name="twitter:description" content="Across 1,473 controlled runs and 32 public engineering & science benchmarks, autonomous research agents obey predictable laws along depth, reach, and width.">
+<meta name="twitter:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png">
+<meta name="theme-color" id="themeColor" content="#f7f7f4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f7f7f4'/><path d='M3 27 C13 27 17 22 21 13 C23 8 25 5 29 3' stroke='%231f4e79' fill='none' stroke-width='2.8' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>try{var _t=localStorage.getItem("nl-theme"),_d=_t==="dark"||(_t!=="light"&&matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);var _m=document.getElementById("themeColor");if(_m)_m.content=_d?"#0e1013":"#f7f7f4";}catch(e){}</script>
+<link rel="stylesheet" href="assets/site.css?v=20261216e">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand-group">
+      <a class="mark" href="../" aria-label="Nonlinearity home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27 C13 27 17 22 21 13 C23 8 25 5 29 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <span>Nonlinearity</span>
+      </a>
+      <span class="brand-sep" aria-hidden="true">/</span>
+      <a class="brand-crumb" href="./">Autoresearch Scaling</a>
+    </div>
+    <div class="top-right">
+      <nav class="nav-tabs" aria-label="Pages">
+        <a href="./" aria-current="page">Essay</a>
+        <a href="./trajectories/index.html">Trajectories</a>
+      </nav>
+      <button class="theme" type="button" id="themeBtn" aria-label="Switch color theme">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8 A6.2 6.2 0 0 1 8 14.2 Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ==================== HERO & 10-SECOND VISUAL TL;DR ==================== -->
+<section class="hero" aria-labelledby="title">
+  <div class="hero-head">
+    <p class="label">Research Report &middot; December 2026</p>
+    <h1 id="title">Scaling Laws for <em>Autoresearch</em> Agents</h1>
+    <p class="authors">
+      Yufa Zhou<sup>1,2</sup>, Zeyi Zhang<sup>1,3,4</sup>, Hao Mark Chen<sup>1,5</sup>, Yu Li<sup>6</sup>, Zhiyi Shi<sup>7,8</sup>, Kwan Kin Chan<sup>9</sup>, Yu Mao<sup>9</sup>, and Anru R. Zhang<sup>2</sup>
+    </p>
+    <p class="affils">
+      <span class="affil"><sup>1</sup>Nonlinearity</span> &middot; <span class="affil"><sup>2</sup>Duke University</span> &middot; <span class="affil"><sup>3</sup>UC Berkeley</span> &middot; <span class="affil"><sup>4</sup>Lawrence Berkeley National Laboratory</span> &middot; <span class="affil"><sup>5</sup>Imperial College London</span> &middot; <span class="affil"><sup>6</sup>George Washington University</span> &middot; <span class="affil"><sup>7</sup>Harvard University</span> &middot; <span class="affil"><sup>8</sup>UIUC</span> &middot; <span class="affil"><sup>9</sup>Independent Researcher</span>
+    </p>
+
+    <div class="action-bar">
+      <a class="pill-btn" id="paperLink" href="./paper.pdf" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5 H10 L12.5 5 V13.5 H3.5 Z M5.5 7.5 H10.5 M5.5 10 H10.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
+        Paper (PDF)
+      </a>
+      <a class="pill-btn" href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4 L1.8 8 L5.5 12 M10.5 4 L14.2 8 L10.5 12" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Code
+      </a>
+      <a class="pill-btn" href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5.2" ry="1.9" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M2.8 4 V12 C2.8 13.1 5.1 13.9 8 13.9 C10.9 13.9 13.2 13.1 13.2 12 V4 M2.8 8 C2.8 9.1 5.1 9.9 8 9.9 C10.9 9.9 13.2 9.1 13.2 8" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
+        Dataset
+      </a>
+      <a class="pill-btn is-primary" href="./trajectories/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 13 H5 V9.5 H8.5 V6 H11.5 V3 H14.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Trajectories
+      </a>
+    </div>
+
+    <div class="tldr">
+      <p>
+        Over 100 rounds, an autonomous coding or research agent improves in bursts: long flat stretches, then a jump. When a run stalls, the options are to add rounds, run <code>/compact</code>, start a fresh session, add parallel agents, or upgrade the model, and the choice is usually a guess.
+      </p>
+      <p>
+        We treat autonomous research as stateful optimization in code space: propose an edit, run an automated verifier, keep the best commit. <strong>1,473 controlled runs</strong> and <strong>32 public engineering and science benchmarks</strong> spanning six unseen model families give four empirical laws for why runs stall and where to spend compute next.
+      </p>
+    </div>
+  </div>
+
+  <!-- 4 Universal-Metric Visual Cards (Zero unexplained units; 1 click jumps to section) -->
+  <nav class="summary-grid" aria-label="Headline findings">
+    <a class="sum-card" href="#sec-tokens">
+      <div class="sum-top">
+        <span class="sum-title">Count generated tokens, not rounds</span>
+        <span class="sum-arrow" aria-hidden="true">&rarr;</span>
+      </div>
+      <p class="sum-sub">91&ndash;99% of billed tokens are cached re-reads</p>
+      <svg class="sum-viz" viewBox="0 0 220 98" aria-hidden="true">
+        <!-- Left mini-panel: Rounds (diverging) -->
+        <line x1="10" y1="74" x2="94" y2="74" stroke="var(--line-2)" stroke-width="1"/>
+        <path d="M14,22 Q36,42 58,47 L90,48" fill="none" stroke="var(--c-amber)" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M14,22 Q42,50 66,61 L90,67" fill="none" stroke="var(--c-blue)" stroke-width="2.1" stroke-linecap="round"/>
+        <line x1="86" y1="50" x2="86" y2="65" stroke="var(--c-amber)" stroke-width="1.3" stroke-dasharray="2 2"/>
+        <text x="52" y="13" text-anchor="middle" class="sum-ref">11% fake gap</text>
+        <text x="52" y="89" text-anchor="middle" class="sum-cap">by rounds</text>
+
+        <!-- Center arrow -->
+        <path d="M101,49 L115,49 M111,45 L115,49 L111,53" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Right mini-panel: Generated tokens (one shared curve) -->
+        <line x1="124" y1="74" x2="210" y2="74" stroke="var(--line-2)" stroke-width="1"/>
+        <path d="M128,22 Q154,48 180,61 L206,68" fill="none" stroke="var(--c-blue)" stroke-width="2.3" stroke-linecap="round"/>
+        <path d="M128,23 Q146,41 162,52" fill="none" stroke="var(--c-amber)" stroke-width="2.3" stroke-linecap="round"/>
+        <circle cx="162" cy="52" r="3.2" fill="var(--c-amber)" stroke="var(--bg-2)" stroke-width="1.3"/>
+        <text x="167" y="13" text-anchor="middle" class="sum-num" fill="var(--c-blue)">&lt;1% overlap</text>
+        <text x="167" y="89" text-anchor="middle" class="sum-cap">gen. tokens</text>
+      </svg>
+    </a>
+
+    <a class="sum-card" href="#sec-stalls">
+      <div class="sum-top">
+        <span class="sum-title">Start fresh instead of /compact</span>
+        <span class="sum-arrow" aria-hidden="true">&rarr;</span>
+      </div>
+      <p class="sum-sub">Recovery when restarting a stalled agent</p>
+      <svg class="sum-viz" viewBox="0 0 220 98" aria-hidden="true">
+        <line x1="12" y1="22" x2="208" y2="22" stroke="var(--c-blue)" stroke-width="1" stroke-dasharray="3 3" stroke-opacity="0.55"/>
+        <text x="208" y="14" text-anchor="end" class="sum-ref">100% = clean fresh restart</text>
+        <line x1="12" y1="74" x2="208" y2="74" stroke="var(--line-2)" stroke-width="1"/>
+
+        <rect x="24" y="24" width="42" height="50" rx="3" fill="var(--c-blue)"/>
+        <text x="45" y="19" text-anchor="middle" class="sum-num" fill="var(--c-blue)">96%</text>
+        <text x="45" y="89" text-anchor="middle" class="sum-cap">+300k junk</text>
+
+        <rect x="89" y="47" width="42" height="27" rx="3" fill="var(--c-amber)"/>
+        <text x="110" y="42" text-anchor="middle" class="sum-num" fill="var(--c-amber)">52%</text>
+        <text x="110" y="89" text-anchor="middle" class="sum-cap">/compact</text>
+
+        <rect x="154" y="70" width="42" height="4" rx="1.5" fill="var(--c-slate)"/>
+        <text x="175" y="64" text-anchor="middle" class="sum-num" fill="var(--muted)">0%</text>
+        <text x="175" y="89" text-anchor="middle" class="sum-cap">keep chatting</text>
+      </svg>
+    </a>
+
+    <a class="sum-card" href="#sec-review">
+      <div class="sum-top">
+        <span class="sum-title">Step outside the loop to invent</span>
+        <span class="sum-arrow" aria-hidden="true">&rarr;</span>
+      </div>
+      <p class="sum-sub">Runs that invent the winning architecture</p>
+      <svg class="sum-viz" viewBox="0 0 220 98" aria-hidden="true">
+        <line x1="12" y1="26" x2="208" y2="26" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="12" y="18" text-anchor="start" class="sum-ref">out of 8 stalled runs</text>
+        <line x1="12" y1="74" x2="208" y2="74" stroke="var(--line-2)" stroke-width="1"/>
+
+        <rect x="24" y="70" width="42" height="4" rx="1.5" fill="var(--c-slate)" fill-opacity="0.7"/>
+        <text x="45" y="64" text-anchor="middle" class="sum-num" fill="var(--muted)">0 / 8</text>
+        <text x="45" y="89" text-anchor="middle" class="sum-cap">keep editing</text>
+
+        <rect x="89" y="38" width="42" height="36" rx="3" fill="var(--c-teal)"/>
+        <text x="110" y="33" text-anchor="middle" class="sum-num" fill="var(--c-teal)">6 / 8</text>
+        <text x="110" y="89" text-anchor="middle" class="sum-cap">same model</text>
+
+        <rect x="154" y="32" width="42" height="42" rx="3" fill="var(--c-blue)"/>
+        <text x="175" y="23" text-anchor="middle" class="sum-num" fill="var(--c-blue)">7 / 8</text>
+        <text x="175" y="89" text-anchor="middle" class="sum-cap">stronger model</text>
+      </svg>
+    </a>
+
+    <a class="sum-card" href="#sec-teams">
+      <div class="sum-top">
+        <span class="sum-title">Small sharing teams beat solo &amp; managers</span>
+        <span class="sum-arrow" aria-hidden="true">&rarr;</span>
+      </div>
+      <p class="sum-sub">Gain over 100 independent agents (4/4 benchmarks)</p>
+      <svg class="sum-viz" viewBox="0 0 220 98" aria-hidden="true">
+        <line x1="12" y1="58" x2="208" y2="58" stroke="var(--line-2)" stroke-width="1"/>
+        <text x="208" y="13" text-anchor="end" class="sum-ref">0% = 100 solo agents</text>
+
+        <rect x="24" y="22" width="42" height="36" rx="3" fill="var(--c-blue)"/>
+        <text x="45" y="17" text-anchor="middle" class="sum-num" fill="var(--c-blue)">+20.8%</text>
+        <text x="45" y="89" text-anchor="middle" class="sum-cap">10&times;10 teams</text>
+
+        <rect x="89" y="51" width="42" height="7" rx="2" fill="var(--c-amber)"/>
+        <text x="110" y="46" text-anchor="middle" class="sum-num" fill="var(--c-amber)">+3.6%</text>
+        <text x="110" y="89" text-anchor="middle" class="sum-cap">100-agent forum</text>
+
+        <rect x="154" y="58" width="42" height="17" rx="2" fill="var(--c-slate)" fill-opacity="0.82"/>
+        <text x="175" y="52" text-anchor="middle" class="sum-num" fill="var(--muted)">&minus;10.5%</text>
+        <text x="175" y="89" text-anchor="middle" class="sum-cap">manager</text>
+      </svg>
+    </a>
+  </nav>
+
+  <!-- Anthropic-Style Visual Diagnostic Flowchart -->
+  <aside class="diag-band" aria-labelledby="diag-heading">
+    <div class="diag-head">
+      <div>
+        <p class="label">Diagnostic Guide</p>
+        <h2 class="diag-title" id="diag-heading">Your autonomous agent just stalled. Why?</h2>
+      </div>
+      <p class="diag-sub">A stall has one of three causes, and each needs a different fix.</p>
+    </div>
+
+    <div class="diag-grid">
+      <div class="diag-col is-wear">
+        <div class="diag-step">
+          <span class="diag-num">Stall 01 &middot; Context Wear</span>
+        </div>
+        <h3>Session wear</h3>
+        <p class="diag-symptom">
+          The transcript fills with past failures and &ldquo;nothing left to try&rdquo; verdicts; thinking per turn drops 9&times;.
+        </p>
+        <div class="diag-arrow-row">&darr; Fix</div>
+        <a class="diag-fix" href="#sec-stalls">
+          <span class="diag-fix-title"><span>Start a fresh session</span><span aria-hidden="true">&rarr;</span></span>
+          <span class="diag-fix-note">Keep saved code &amp; experiment logs; skip <code>/compact</code>.</span>
+        </a>
+      </div>
+
+      <div class="diag-col is-idea">
+        <div class="diag-step">
+          <span class="diag-num">Stall 02 &middot; Anchoring</span>
+        </div>
+        <h3>Local idea anchoring</h3>
+        <p class="diag-symptom">
+          In a clean session, diff-by-diff editing still keeps the agent adjusting the same architecture.
+        </p>
+        <div class="diag-arrow-row">&darr; Fix</div>
+        <a class="diag-fix" href="#sec-review">
+          <span class="diag-fix-title"><span>1-turn standalone review</span><span aria-hidden="true">&rarr;</span></span>
+          <span class="diag-fix-note">Ask for a review outside the edit loop. The same model is enough.</span>
+        </a>
+      </div>
+
+      <div class="diag-col is-exec">
+        <div class="diag-step">
+          <span class="diag-num">Stall 03 &middot; Execution</span>
+        </div>
+        <h3>Tool / capability ceiling</h3>
+        <p class="diag-symptom">
+          The agent proposes the winning idea but cannot land the coupled multi-part refactor.
+        </p>
+        <div class="diag-arrow-row">&darr; Fix</div>
+        <a class="diag-fix" href="#fig-exec">
+          <span class="diag-fix-title"><span>Give live tools or upgrade model</span><span aria-hidden="true">&rarr;</span></span>
+          <span class="diag-fix-note">Restore an interactive shell/profiler, or step up a model tier.</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="diag-foot">
+      <span><strong>Scaling out with parallel agents?</strong> Independent pools stop at the single-run ceiling. Use <strong>small sharing teams (8&ndash;10 peers)</strong> in place of solo pools, one large forum, or a centralized manager.</span>
+      <a href="#sec-teams">See 100-agent benchmarks &rarr;</a>
+    </div>
+  </aside>
+</section>
+
+<!-- ==================== SECTION 1: GENERATED TOKENS CLOCK ==================== -->
+<section class="sec" id="sec-tokens" aria-labelledby="h-tokens">
+  <div class="col prose">
+    <span class="sec-num">01</span>
+    <h2 id="h-tokens">Stop counting rounds or total tokens: generated tokens collapse the curve</h2>
+    <p>
+      An autonomous research agent runs a stateful loop: propose a code edit from the best saved program, test it with an automated verifier, keep the commit if it wins. Our main task is <strong>CPU kernel optimization</strong> on Anthropic&rsquo;s VLIW simulator, where agents take a 147,734-cycle baseline down to about 1,013 cycles (~145&times;). As a session ages, two effects distort the usual compute axes. Thinking per turn shrinks 9&times; while stalled rounds still count as rounds, and cached prompt re-reads grow to <strong>91%&ndash;99% of billed tokens</strong> (up to 182&times; the generated tokens on Opus, 49&times;&ndash;555&times; across four external model families).
+    </p>
+    <p>
+      <strong>Cumulative generated tokens</strong> <var>W</var>, thinking plus visible output with cached re-reads excluded, removes both distortions. Single sessions and stall-triggered fresh sessions fall on <strong>one power-law curve to within 1%</strong> of runtime. Fitted only to stopped single sessions, that curve forecasts held-out refreshed runs <strong>8&times; ahead</strong> on Haiku 5.5 and 5.5&times; ahead on Sonnet 5.5, within 1% of total runtime.
+    </p>
+  </div>
+
+  <figure class="fig">
+    <div class="essay-plate" id="heroPlate">
+      <div class="essay-plate-head">
+        <div>
+          <div class="plate-title">CPU kernel optimization: rounds vs. generated tokens</div>
+          <p class="plate-sub">Claude Haiku 5.5 on the VLIW simulator &middot; 95% bands &middot; lower is faster &darr;</p>
+        </div>
+        <div class="text-toggle" role="group" aria-label="Horizontal axis metric">
+          <button type="button" class="hero-mode-btn" data-mode="rounds" aria-pressed="true">By rounds</button>
+          <button type="button" class="hero-mode-btn" data-mode="generated" aria-pressed="false">By generated tokens W</button>
+        </div>
+      </div>
+      <div class="plate-body" id="heroPlateHost"></div>
+    </div>
+    <figcaption>
+      <strong>Figure 1.</strong> By rounds, long single sessions (<em>n</em> = 16) sit 11% above stall-triggered fresh sessions (<em>n</em> = 4) at round 120, a gap of 118 cycles. By generated tokens <var>W</var> the two curves agree within 1% (9 cycles). Long sessions follow the same curve and stop generating useful work earlier along it.
+    </figcaption>
+  </figure>
+
+  <details class="drawer">
+    <summary>Mathematical framework &amp; scaling-regime taxonomy (from &sect;2 of the paper)</summary>
+    <div class="drawer-body">
+      <div class="eq-grid">
+        <div class="eq-card">
+          <div class="eq-card-k">Depth ODE</div>
+          <div class="eq-card-f">L(W) = L<sup>&#x22C6;</sup><sub>&pi;</sub> + c<sub>W</sub> W<sup>&minus;&alpha;<sub>W</sub></sup><br>&alpha;<sub>W</sub> = 1 / (&beta; + &gamma; &minus; 1)</div>
+          <div class="eq-card-d">As gap <var>g</var> = <var>L</var> &minus; <var>L</var><sup>&#x22C6;</sup><sub>&pi;</sub> shrinks, winning edits grow rarer (&prop; <var>g</var><sup>&beta;</sup>) and smaller (&prop; <var>g</var><sup>&gamma;</sup>).</div>
+        </div>
+        <div class="eq-card">
+          <div class="eq-card-k">Breakthrough factorization</div>
+          <div class="eq-card-f">P(breakthrough) =<br>P(attempt) &middot; P(propose | attempt) &middot; P(execute | propose)</div>
+          <div class="eq-card-d">A stall occurs when any factor approaches zero: worn sessions cut attempts, local anchoring cuts proposals, and weak tools or models cut execution.</div>
+        </div>
+        <div class="eq-card">
+          <div class="eq-card-k">Width hard edge</div>
+          <div class="eq-card-f">L(N) &asymp; L<sub>edge</sub> + c<sub>N</sub> N<sup>&minus;&alpha;<sub>N</sub></sup><br>&alpha;<sub>N</sub> = 1 at a closed bottleneck</div>
+          <div class="eq-card-d">When a reach bottleneck caps single runs with positive edge density, Weibull extreme value theory gives 1/<var>N</var> saturation.</div>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="clean-table">
+          <thead>
+            <tr>
+              <th>Axis</th>
+              <th>Regime</th>
+              <th>Law</th>
+              <th>Condition &amp; examples</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Depth</th>
+              <td>Exponential</td>
+              <td class="mono">L<sup>&#x22C6;</sup><sub>&pi;</sub> + c exp(&minus;&nu;W)</td>
+              <td>No double slowdown (&kappa; = 0); flattens 54 to 91 cycles early on CPU kernel optimization (VLIW).</td>
+            </tr>
+            <tr>
+              <th>Depth</th>
+              <td>Power law</td>
+              <td class="mono">L<sup>&#x22C6;</sup><sub>&pi;</sub> + c<sub>W</sub> W<sup>&minus;&alpha;<sub>W</sub></sup></td>
+              <td>Double slowdown with reachable floor (CPU kernel / VLIW, lossless compression / Telemetry, Claude Fable 5.2 on FrontierAI4S).</td>
+            </tr>
+            <tr>
+              <th>Depth</th>
+              <td>Log-linear</td>
+              <td class="mono">a &minus; b ln W</td>
+              <td>No floor inside budget (grid packing / AHC014, 5-minute neural-net training / <code>nanochat</code>, GPT-6 Astra AI4S mean).</td>
+            </tr>
+            <tr>
+              <th>Width</th>
+              <td>Weibull hard edge</td>
+              <td class="mono">L<sub>edge</sub> + c<sub>N</sub> N<sup>&minus;&alpha;<sub>N</sub></sup></td>
+              <td>Closed bottleneck with positive edge density (CPU kernel Haiku solo, Qwen3.8 solo on H100 GPU kernel <code>kda</code>).</td>
+            </tr>
+            <tr>
+              <th>Width</th>
+              <td>Gumbel unblocked climb</td>
+              <td class="mono">a + b ln N</td>
+              <td>No closed bottleneck in budget (grid packing / AHC014, DeepSeek-V4.1 on H100 GPU kernel <code>kda</code>).</td>
+            </tr>
+            <tr>
+              <th>Width</th>
+              <td>Gaussian baseline</td>
+              <td class="mono">&mu; &plusmn; &sigma;&radic;(2 ln N)</td>
+              <td>Unbounded normal tail; systematically overshoots bounded hard edges.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ==================== SECTION 2: WORN HISTORY VS CONTEXT LENGTH ==================== -->
+<section class="sec" id="sec-stalls" aria-labelledby="h-stalls">
+  <div class="col prose">
+    <span class="sec-num">02</span>
+    <h2 id="h-stalls">Stalls come from worn history, not context length (and <code>/compact</code> makes it worse)</h2>
+    <p>
+      Long sessions stall well short of what the model can do. To separate context length from the content of the history, we branched four interventions from the <strong>same stalled commits</strong> on CPU kernel optimization, with source code and experiment logs identical and only the conversation history changed.
+    </p>
+    <p>
+      A <strong>clean fresh session</strong> revives 16/16 stalled runs (40.6 cycles faster, <em>p</em> = 3.1 &times; 10<sup>&minus;5</sup>); we take its recovery as 100%. Prepending <strong>300,000 tokens of unrelated neutral text</strong> keeps <strong>96%</strong> of that recovery, and 520,000 neutral tokens still beat continuing in 16/16 runs, so length does not cause the stall. Seeding the fresh session with a <strong><code>/compact</code>-style summary</strong> of the worn chat keeps only <strong>52%</strong>. An audit of 147 summaries from 80 live Claude Code <code>/compact</code> runs shows why: 92%&ndash;100% carry past failures forward and 29%&ndash;38% state that the options are exhausted, so the stall is rebuilt in the new window.
+    </p>
+  </div>
+
+  <figure class="fig">
+    <div class="essay-plate">
+      <div class="essay-plate-head">
+        <div>
+          <div class="plate-title">What revives a stalled agent</div>
+          <p class="plate-sub">10-round recovery from identical stalled CPU-kernel commits &middot; 100% = clean fresh session (&plusmn;1 SE)</p>
+        </div>
+      </div>
+      <div class="plate-body" id="sessionSvgHost"></div>
+    </div>
+    <figcaption>
+      <strong>Figure 2.</strong> Recovery over 10 rounds from identical stalled commits. Neutral filler of 300k tokens leaves recovery at 96%, a carried-over <code>/compact</code> summary leaves 52%, and continuing the worn chat recovers 4% &plusmn; 4%.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ==================== SECTION 3: REVIEW BREAKTHROUGH, EXECUTION & NOISE ==================== -->
+<section class="sec" id="sec-review" aria-labelledby="h-review">
+  <div class="col prose">
+    <span class="sec-num">03</span>
+    <h2 id="h-review">A review outside the edit loop finds new architectures, with the same model</h2>
+    <p>
+      Once fresh sessions stop improving the score, session wear is no longer the bottleneck. Our <strong>lossless data compression</strong> task is a sensor telemetry codec that compresses ~50 kB raw logs toward a 6.4 kB theoretical coding limit, 6&times; smaller than <code>lzma</code>. There, <strong>55 of 58</strong> unaided runs keep encoding records row by row and do not arrive at <strong>per-device streams</strong> (a device-major layout), although 16/16 runs implement that architecture once told.
+    </p>
+    <p>
+      The cause is <strong>local diff anchoring</strong>: a request for an incremental edit keeps the agent inside the current code layout. One standalone review outside the edit loop breaks it with the <strong>same Haiku model</strong>: 6/8 runs invent per-device streams against 0/8 after a normal clean refresh, files shrink by a further 326 B/log across all 8 paired stalls (<em>p</em> = 0.0078), and the review costs $0.31. With Opus as the one-turn reviewer the rate is <strong>7/8</strong> (452 B/log smaller than refresh, $1.61).
+    </p>
+  </div>
+
+  <figure class="fig">
+    <!-- HERO CENTERPIECE: Side-by-side real Python diff from tel-tr-14 -->
+    <div class="inline-diff" aria-label="Abridged Python diff from lossless compression run tel-tr-14">
+      <div class="inline-diff-head">
+        <span class="inline-diff-title">One-round breakthrough after same-model review (<code>tel-tr-14</code>, round 1 &rarr; 2)</span>
+        <span class="inline-diff-delta">4.3% smaller files in 1 round (6,930 &rarr; 6,634 B/log)</span>
+      </div>
+      <div class="inline-diff-grid">
+        <div class="inline-diff-pane">
+          <div class="inline-diff-bar"><span>Round 1 &middot; Trapped in row-by-row coding</span><span>6,930 B/log</span></div>
+          <pre><span class="dl dl-cmt"># Codes records in log order; pays device rank every row</span><span class="dl">for i in range(n):</span><span class="dl dl-del">-   order, gbs, rcs, phs = due_order(st, prev_ts)</span><span class="dl dl-del">-   rank = m</span><span class="dl dl-del">-   for j in range(m):</span><span class="dl dl-del">-       if c.mix_code('rank', [...], ('d', j), rank_v == j):</span><span class="dl dl-del">-           rank = j; break</span><span class="dl">    dev = order[rank] if rank &lt; m else c.sym('devid', 0, dev_v)</span></pre>
+        </div>
+        <div class="inline-diff-pane">
+          <div class="inline-diff-bar"><span>Round 2 &middot; Per-device streams (Haiku self-review)</span><span>6,634 B/log (&minus;4.3%)</span></div>
+          <pre><span class="dl dl-cmt"># Per-device streams; row-by-row rank predictor deleted</span><span class="dl dl-add">+ devs = sorted(streams)</span><span class="dl dl-add">+ n_devs = c.uint('ndev', 0, len(devs))</span><span class="dl dl-add">+ for j in range(n_devs):</span><span class="dl dl-add">+   dev = prev_id + 1 + c.uint('devid', 0, devs[j] - prev_id - 1)</span><span class="dl dl-add">+   for i in range(cnt):</span><span class="dl">      k = c.uint('seq', 'new' if new else 'old', (seq_v - s[0]) &amp; 0xFFFF)</span><span class="dl dl-cmt"># Decoder rebuilds exact log by sorting streams on (ts, dev)</span></pre>
+        </div>
+      </div>
+      <div class="inline-diff-foot">
+        <span>Python diff from lossless compression run <code>tel-tr-14</code> (final best 6,588 B/log, 6.1% below the stall, within 3% of the 6,397 B theoretical limit).</span>
+        <a class="text-link" href="./trajectories/index.html?run=tel-tr-14&amp;round=2">Inspect full trajectory &amp; diff &rarr;</a>
+      </div>
+    </div>
+
+    <div class="essay-plate">
+      <div class="essay-plate-head">
+        <div>
+          <div class="plate-title">Breakthrough rate: 1-turn standalone review vs. normal editing</div>
+          <p class="plate-sub">Lossless data compression (sensor telemetry) &middot; runs inventing per-device streams, out of 8 paired stalls</p>
+        </div>
+      </div>
+      <div class="plate-body" id="ideaSvgHost"></div>
+    </div>
+
+    <figcaption>
+      <strong>Figure 3.</strong> Top: one standalone review with the same Haiku model deletes the row-by-row rank predictor and rewrites the codec around per-device streams in one commit (6,930 &rarr; 6,634 B/log). Bottom: across 8 paired stalled commits on 100 held-out logs, clean editing finds the architecture 0/8 times, Haiku review 6/8, and Opus review 7/8.
+    </figcaption>
+  </figure>
+
+  <div class="col prose sub-block" id="fig-exec">
+    <h3>Two remaining failure modes: execution ceilings and noisy judges</h3>
+    <p>
+      When the agent already has the winning idea, refreshes, hints and reviews stop helping. At Haiku&rsquo;s floor on <strong>CPU kernel optimization</strong> (1,013 cycles, with the shell removed from our harness to isolate execution), Haiku proposes 7 of 8 Opus idea families but rarely lands coupled multi-part refactors: its median diff is 13&ndash;14 lines against 62&ndash;672 for Opus. Every-round refreshes (+0.0%), explicit hints (+0.3%, n.s.) and standalone reviews (+0.3%, n.s.) stay near zero. A <strong>live shell</strong> gives +0.5% alone and +1.3% with hints; <strong>Sonnet 5.5</strong> gives +1.2%, and <strong>Opus 5.5</strong> gives <strong>+3.1%</strong> on 8/8 commits, about half of the remaining gap to the best observed Opus result.
+    </p>
+  </div>
+
+  <figure class="fig">
+    <div class="essay-plate">
+      <div class="essay-plate-head">
+        <div>
+          <div class="plate-title">At an execution ceiling, only live tools or stronger models move the score</div>
+          <p class="plate-sub">20-round speedup relative to Haiku&rsquo;s CPU-kernel floor (1,013 cycles) &middot; 95% CI &middot; higher is faster &rarr;</p>
+        </div>
+      </div>
+      <div class="plate-body" id="execSvgHost"></div>
+    </div>
+    <figcaption>
+      <strong>Figure 4.</strong> Paired interventions at Haiku&rsquo;s CPU-kernel floor. Refreshes, hints and reviews are statistically indistinguishable from zero; shell access, Sonnet and Opus each move the score.
+    </figcaption>
+  </figure>
+
+  <div class="col prose sub-block">
+    <p>
+      Scaling also needs a low-noise verifier. In <strong>5-minute neural-net training</strong> (<em>nanochat</em>), run-to-run seed variance exceeds late improvements by more than 5&times;, and keep-best selection turns into a <strong>winner&rsquo;s curse</strong>: a lucky noisy score becomes the record, <strong>75% of real breakthroughs are discarded</strong>, and held-out performance degrades.
+    </p>
+  </div>
+
+  <figure class="fig">
+    <div class="essay-plate">
+      <div class="essay-plate-head">
+        <div>
+          <div class="plate-title">Noisy verifiers throw away 75% of real breakthroughs</div>
+          <p class="plate-sub">Controlled noise injected into the exact CPU-kernel verifier, up to 5-minute neural-net training variance (8 Haiku runs per level)</p>
+        </div>
+      </div>
+      <div class="plate-body" id="noisePlateHost"></div>
+    </div>
+    <figcaption>
+      <strong>Figure 5.</strong> At training-scale noise (&sigma; = 60 cycles, matching 5-minute neural-net training variance), 75% of genuine late breakthroughs are discarded because an earlier commit scored higher by luck. The agent&rsquo;s own score reports a 10-cycle gain while held-out runtime is <strong>95.5 cycles slower</strong>. Multi-seed averaging, acceptance thresholds above 2&sigma;, and held-out checks prevent the inversion.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ==================== SECTION 4: WIDTH & 100-AGENT TEAMS ==================== -->
+<section class="sec" id="sec-teams" aria-labelledby="h-teams">
+  <div class="col prose">
+    <span class="sec-num">04</span>
+    <h2 id="h-teams">Independent parallel runs hit a wall; small sharing teams cross it</h2>
+    <p>
+      More independent agents do not cross a single-run ceiling: best-of-<var>N</var> sampling saturates against a <strong>hard edge</strong>, closing only as 1/<var>N</var> once individual runs cluster near it. Outside the controlled study we audited <strong>12 public full-shell engineering benchmarks</strong> (14,325 runs across four unseen models) and <strong>20 long-horizon scientific environments</strong> (<em>FrontierAI4S</em>, 40 48-hour H100 runs).
+    </p>
+    <p>
+      On <strong>H100 GPU kernel optimization</strong> (attention kernel <code>kda</code>), 100 independent Qwen3.8 agents stop at a hard ceiling because 0/10 top solo runs invent a two-pass segmented scan. When <strong>10 peers share their best verified code</strong>, the team crosses it: <strong>39.8% faster</strong> than 100 solo runs and 2.25&times; faster than a single run, with the same model. DeepSeek-V4.1 finds segmented scan unaided (10/10) and keeps climbing as parallel agents are added.
+    </p>
+  </div>
+
+  <figure class="fig">
+    <div class="essay-plate">
+      <div class="essay-plate-head">
+        <div>
+          <div class="plate-title">H100 GPU kernel optimization: solo wall vs. small sharing teams</div>
+          <p class="plate-sub">Attention kernel (kda) &middot; GPU kernel speed (ops/ms, higher is faster &uarr;)</p>
+        </div>
+      </div>
+      <div class="plate-body" id="kdaSvgHost"></div>
+    </div>
+    <figcaption>
+      <strong>Figure 6.</strong> Independent Qwen3.8 agents saturate at a hard wall, which a Gaussian extrapolation overshoots, because 0/10 solo runs discover segmented scan. The same 100 agents organized as <strong>10&times;10 small sharing teams</strong> find it and run 40% faster, ahead of a 100-agent shared forum (+29%) and a centralized manager (&minus;6%).
+    </figcaption>
+  </figure>
+
+  <div class="col prose sub-block">
+    <p>
+      Across <strong>four 100-agent engineering and science benchmarks</strong> (GPU kernel, graph ML, hydrogeology, geophysics), <strong>10&times;10 small sharing teams</strong> win 4/4, with a +20.8% average gain over 100 independent agents. One <strong>100-agent shared forum</strong> averages +3.6% and converges early on multi-basin tasks, losing to solo runs on hydrogeology and geophysics. A <strong>centralized manager</strong> loses to independent solo pools 4/4 (&minus;10.5% average) as the single planner&rsquo;s context wears out.
+    </p>
+  </div>
+
+  <figure class="fig">
+    <div class="essay-plate">
+      <div class="essay-plate-head">
+        <div>
+          <div class="plate-title">How to organize 100 parallel agents across four benchmarks</div>
+          <p class="plate-sub">Percent gain over 100 independent solo agents &middot; small sharing teams win 4/4</p>
+        </div>
+      </div>
+      <div class="plate-body" id="topoSvgHost"></div>
+    </div>
+    <figcaption>
+      <strong>Figure 7.</strong> Sharing verified commits inside 10-agent teams crosses single-run bottlenecks, and keeping 10 separate teams preserves diversity across competing approaches. Centralized managers trail solo agents on all four benchmarks.
+    </figcaption>
+  </figure>
+
+  <div class="col prose sub-block">
+    <p>
+      The same dynamics appear on 20 <strong>48-hour H100 scientific benchmarks</strong> (<em>FrontierAI4S</em>, 40 runs). On Claude Fable 5.2, a power law fitted to hours 1&ndash;12 forecasts 48-hour held-out scores with <strong>4&times; lower error</strong> than log-linear extrapolation; GPT-6 Astra tracks log-linearly over the 48 hours. Under flat quarterly API spend, held-out gain per dollar drops <strong>20&times;</strong> from Q1 to Q4, 19/40 runs earn zero held-out gain in hours 36&ndash;48, and one or two discrete breakthroughs carry 56%&ndash;77% of total jump gain.
+    </p>
+    <p>
+      This floor-versus-speed split also explains concurrent production evidence from <a href="https://www.anthropic.com/institute/scaling-agents" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s agent teams</a> (Dec 2026). Across 14 internal AI R&amp;D, engineering, math, and science benchmarks, teams of 10, 30, and 100 agents aligned closely on cumulative output tokens (100 agents reached 95% of final score roughly <strong>10&times; faster</strong> using <strong>1.14&times;</strong> the output tokens, with task-dependent team scaling factors of 0.38&ndash;0.91), smaller teams eventually matched larger ones, and a single Opus 5.5 agent (1.9&times;) beat four Opus 5 agents (1.4&times;). Larger teams buy speed within a fixed capability boundary; floor-clearing levers and stronger models shift the boundary itself.
+    </p>
+  </div>
+</section>
+
+<!-- ==================== SECTION 5: PLAYBOOK & CITATION ==================== -->
+<section class="sec" id="sec-playbook" aria-labelledby="h-rules">
+  <div class="col prose">
+    <span class="sec-num">05</span>
+    <h2 id="h-rules">Two habits that apply before a stall</h2>
+    <p>
+      The <a href="#diag-heading">diagnostic guide</a> at the top maps each stall to its fix. Two measurement habits come first, because they decide whether a stall is visible at all:
+    </p>
+
+    <ol class="rules-list">
+      <li>
+        <div><strong>Count generated tokens, not rounds or billed tokens.</strong> Track cumulative thinking plus visible output and exclude cached prompt re-reads. A flattening generated-token curve is the first sign of session wear.</div>
+      </li>
+      <li>
+        <div><strong>Check the verifier&rsquo;s noise before trusting keep-best.</strong> When run-to-run variance is comparable to late gains, average over seeds, accept only improvements above 2&sigma;, and confirm records on held-out inputs.</div>
+      </li>
+    </ol>
+  </div>
+
+  <div class="col prose" id="cite" style="margin-top:3rem">
+    <span class="label">Open Data &amp; Citation</span>
+    <h2 style="margin-top:0.35rem">Artifacts and BibTeX</h2>
+    <p>
+      Figures 1&ndash;5 and the <a href="./trajectories/index.html">Trajectory Viewer</a> are built from our released controlled-study corpus (<a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">MasterZhou/autoresearch-scaling</a>: 1,473 runs, 52,875 experiments, full scrubbed transcripts, and best code). Figures 6&ndash;7 and the 48-hour scientific summary come from external public-benchmark runs reported in &sect;7 and Appendix G of the paper.
+    </p>
+
+    <div class="bib-card">
+      <div class="bib-head">
+        <span class="label">BibTeX</span>
+        <button class="copy-btn" type="button" id="copyBib">Copy BibTeX</button>
+      </div>
+<pre id="bibText">@techreport{zhou2026autoresearchscaling,
+  author      = {Zhou, Yufa and Zhang, Zeyi and Chen, Hao Mark and Li, Yu and
+                 Shi, Zhiyi and Chan, Kwan Kin and Mao, Yu and Zhang, Anru R.},
+  title       = {Scaling Laws for Autoresearch Agents},
+  institution = {Nonlinearity},
+  type        = {Technical Report},
+  year        = {2026},
+  month       = dec,
+  url         = {https://nonlinearity.net/autoresearch-scaling}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span><a href="../">Nonlinearity</a> &middot; Scaling Laws for Autoresearch Agents</span>
+    <div class="foot-links">
+      <a href="../">nonlinearity.net</a>
+      <a href="./trajectories/index.html">Trajectories</a>
+      <a href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">Hugging Face</a>
+    </div>
+  </div>
+</footer>
+
+<script src="data/story-data.js?v=20261216e"></script>
+<script src="assets/essay.js?v=20261216e"></script>
+</body>
+</html>

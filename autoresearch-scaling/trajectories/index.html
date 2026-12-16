@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trajectories | Scaling Laws for Autoresearch Agents</title>
+<meta name="description" content="18 curated trajectories from the 1,473-run controlled autoresearch corpus, with synchronized telemetry and Python code diffs.">
+<link rel="canonical" href="https://nonlinearity.net/autoresearch-scaling/trajectories/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nonlinearity">
+<meta property="og:title" content="Trajectories | Scaling Laws for Autoresearch Agents">
+<meta property="og:description" content="18 curated trajectories from the 1,473-run controlled autoresearch corpus, with synchronized telemetry and Python code diffs.">
+<meta property="og:url" content="https://nonlinearity.net/autoresearch-scaling/trajectories/">
+<meta property="og:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Trajectories | Scaling Laws for Autoresearch Agents">
+<meta name="twitter:description" content="18 curated trajectories from the 1,473-run controlled autoresearch corpus, with synchronized telemetry and Python code diffs.">
+<meta name="twitter:image" content="https://nonlinearity.net/autoresearch-scaling/assets/og-card.png">
+<meta name="theme-color" id="themeColor" content="#f7f7f4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23f7f7f4'/><path d='M3 27 C13 27 17 22 21 13 C23 8 25 5 29 3' stroke='%231f4e79' fill='none' stroke-width='2.8' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>try{var _t=localStorage.getItem("nl-theme"),_d=_t==="dark"||(_t!=="light"&&matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);var _m=document.getElementById("themeColor");if(_m)_m.content=_d?"#0e1013":"#f7f7f4";}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css?v=20261216e">
+</head>
+<body class="page-viewer">
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand-group">
+      <a class="mark" href="../../" aria-label="Nonlinearity home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27 C13 27 17 22 21 13 C23 8 25 5 29 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <span>Nonlinearity</span>
+      </a>
+      <span class="brand-sep" aria-hidden="true">/</span>
+      <a class="brand-crumb" href="../index.html">Autoresearch Scaling</a>
+    </div>
+    <div class="top-right">
+      <nav class="nav-tabs" aria-label="Pages">
+        <a href="../index.html">Essay</a>
+        <a href="./index.html" aria-current="page">Trajectories</a>
+      </nav>
+      <button class="theme" type="button" id="themeBtn" aria-label="Switch color theme">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.8 A6.2 6.2 0 0 1 8 14.2 Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap-viewer">
+  <section class="viewer-head">
+    <p class="label">Trajectory &amp; Code Diff Viewer</p>
+    <h1>Trajectories</h1>
+    <p class="viewer-sub" id="corpusSubtitle">18 curated trajectories from the 1,473-run controlled corpus, with synchronized telemetry and Python code diffs.</p>
+  </section>
+
+  <!-- Run Selector + Quick Showcase Pills + KPI Strip -->
+  <section class="plate" aria-label="Run selection and summary">
+    <div class="viewer-ctrl">
+      <div class="run-select-wrap">
+        <span class="label">Run</span>
+        <select id="runSelect" class="select-ctrl" aria-label="Select curated autoresearch run"></select>
+      </div>
+      <div class="quick-pills" id="quickPills" aria-label="Featured showcase runs"></div>
+    </div>
+    <div class="kpi-strip" id="kpiStrip"></div>
+  </section>
+
+  <!-- Two Synchronized Charts -->
+  <section class="viewer-charts" aria-label="Synchronized trajectory charts">
+    <div class="plate vchart-card">
+      <div class="plate-head">
+        <div>
+          <div class="plate-title" id="scoreChartTitle">Best score trajectory</div>
+          <p class="plate-sub" id="scoreChartSub">Click any point to inspect that round</p>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center">
+          <div class="seg" id="axisXSeg" role="group" aria-label="Horizontal axis">
+            <button type="button" data-x="rounds" aria-pressed="true">Rounds</button>
+            <button type="button" data-x="w" aria-pressed="false">Generated tokens W</button>
+          </div>
+          <div class="seg" id="scaleSeg" role="group" aria-label="Scale mode">
+            <button type="button" data-scale="linear" aria-pressed="true">Linear</button>
+            <button type="button" data-scale="loglog" aria-pressed="false">Log-log</button>
+          </div>
+        </div>
+      </div>
+      <div class="plate-body" id="scoreChartHost"></div>
+    </div>
+
+    <div class="plate vchart-card">
+      <div class="plate-head">
+        <div>
+          <div class="plate-title" id="effortChartTitle">Per-round thinking &amp; session age</div>
+          <p class="plate-sub" id="effortChartSub">Thinking vs. visible output tokens &amp; session turn age</p>
+        </div>
+        <span class="badge" id="effortChartBadge">tokens / round</span>
+      </div>
+      <div class="plate-body" id="effortChartHost"></div>
+    </div>
+  </section>
+
+  <!-- Two-Pane IDE Split -->
+  <section class="ide-split" aria-label="Round timeline and code diff inspector">
+    <!-- Left Pane: Round Timeline -->
+    <div class="plate timeline-pane">
+      <div class="timeline-tools">
+        <div class="seg" id="filterSeg" role="group" aria-label="Filter rounds">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="best" aria-pressed="false">New best</button>
+          <button type="button" data-filter="refresh" aria-pressed="false">Refresh</button>
+          <button type="button" data-filter="stall" aria-pressed="false">Stall</button>
+        </div>
+        <span class="mono" style="font-size:0.72rem;color:var(--muted)" id="tlCount"></span>
+      </div>
+      <div class="timeline-list" id="timelineList" role="listbox" aria-label="Run rounds"></div>
+    </div>
+
+    <!-- Right Pane: Tabbed Inspector -->
+    <div class="plate inspector-pane">
+      <div class="insp-head">
+        <div class="insp-title-block">
+          <div class="insp-title" id="inspTitle">Loading run...</div>
+          <div class="insp-meta" id="inspMeta"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
+          <button type="button" class="chip-btn" id="prevRoundBtn" title="Previous round (k / Left)">&larr; Prev</button>
+          <button type="button" class="chip-btn" id="nextRoundBtn" title="Next round (j / Right)">Next &rarr;</button>
+        </div>
+      </div>
+
+      <div class="insp-tabs-bar">
+        <div class="seg" id="inspTabSeg" role="tablist" aria-label="Inspector views">
+          <button type="button" role="tab" data-tab="diff" aria-selected="true">Code diff</button>
+          <button type="button" role="tab" data-tab="reasoning" aria-selected="false">Reasoning &amp; output</button>
+          <button type="button" role="tab" data-tab="telemetry" aria-selected="false">Telemetry</button>
+        </div>
+        <div class="diff-ctrls" id="diffCtrls" hidden>
+          <div class="seg" id="diffModeSeg" role="group" aria-label="Diff layout">
+            <button type="button" data-dmode="unified" aria-pressed="true">Unified</button>
+            <button type="button" data-dmode="split" aria-pressed="false">Split</button>
+          </div>
+          <label class="label" for="diffBaseSelect">Compare</label>
+          <select id="diffBaseSelect" class="select-ctrl" style="padding:0.24rem 0.5rem;font-size:0.76rem;flex:none;width:auto" aria-label="Base round for comparison"></select>
+        </div>
+      </div>
+
+      <div class="insp-body" id="inspBody"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-inner">
+    <span><a href="../index.html">&larr; Back to Essay</a> &middot; Scaling Laws for Autoresearch Agents</span>
+    <div class="foot-links">
+      <label class="foot-upload" for="customUpload" title="Inspect a local run JSON or JSONL file in your browser">
+        Load local JSON
+        <input id="customUpload" type="file" accept=".json,.jsonl" hidden>
+      </label>
+      <a href="../../">nonlinearity.net</a>
+      <a href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">Hugging Face</a>
+    </div>
+  </div>
+</footer>
+
+<script src="../data/otel-index.js?v=20261216e"></script>
+<script src="../data/embedded-runs.js?v=20261216e"></script>
+<script src="../assets/viewer.js?v=20261216e"></script>
+</body>
+</html>
