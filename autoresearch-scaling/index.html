@@ -59,7 +59,7 @@
     <p class="label">Technical Report &middot; December 2026 &middot; <a href="https://doi.org/10.5281/zenodo.25282241" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap;">Code Archive DOI 10.5281/zenodo.25282241</a></p>
     <h1>Scaling Laws for <em>Autoresearch</em> Agents</h1>
     <p class="deck">
-      One run at a time, autonomous research is discrete, rugged, and high&#8209;variance. In aggregate, it obeys three scaling laws that govern how fast agents climb, why they stall, and when parallel teams actually beat running solo.
+      Single autonomous research runs are discrete and noisy. In aggregate, they obey three laws governing how fast agents climb, why they stall, and when parallel teams beat running solo.
     </p>
     <p class="authors">
       <span class="author-name">Yufa Zhou<sup>1,2</sup>,</span>
@@ -108,15 +108,12 @@
     <!-- ==================== OPENING ==================== -->
     <div class="col prose">
       <p>
-        When AI agents can propose ideas, run experiments, and iterate on their own code, a practical question follows: how do you actually make autonomous research work better? Should you let one agent run longer, or launch many agents in parallel? When progress stalls, should you spend more compute, or change how the agent works?
-      </p>
-      <p>
-        Until now, those choices came down to intuition and trial and error. Across 1,426 controlled runs<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn1" data-sn="sn1" title="Toggle margin note 1">1</button><span class="sidenote" id="sn1" role="note"><span class="sn-num">1</span> VLIW is <a href="https://github.com/anthropics/original_performance_takehome" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s performance take&#8209;home</a>; AHC014 is AtCoder Heuristic Contest 014 (ALE-Bench); Telemetry&rsquo;s analytical coding reference is 6,397 B. 1,473 runs total, including 47 noisy <a href="https://github.com/karpathy/nanochat" target="_blank" rel="noopener noreferrer"><code>nanochat</code></a> training runs.</span> and 32 public benchmarks spanning six unseen models, we found that seemingly random research runs obey three measurable, forecastable laws:
+        When an autonomous coding or research agent stalls, choosing between longer runs, more parallel agents, or a harness change usually comes down to guesswork. Across 1,426 controlled runs<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn1" data-sn="sn1" title="Toggle margin note 1">1</button><span class="sidenote" id="sn1" role="note"><span class="sn-num">1</span> VLIW is <a href="https://github.com/anthropics/original_performance_takehome" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s performance take&#8209;home</a>; AHC014 is AtCoder Heuristic Contest 014 (ALE-Bench); Telemetry&rsquo;s analytical coding reference is 6,397 B. 1,473 runs total, including 47 noisy <a href="https://github.com/karpathy/nanochat" target="_blank" rel="noopener noreferrer"><code>nanochat</code></a> training runs.</span> and 32 public benchmarks spanning six unseen models, three quantitative laws govern the outcome:
       </p>
       <ul class="brief-list">
-        <li><strong>Depth: autoresearch is not a black box; return on compute is predictable.</strong> Counting hours, rounds, or cached prompt re-reads hides the pattern. Measure progress in newly generated tokens (actual thinking and output), and runs collapse onto one power law: like climbing toward an exam ceiling, doubling effective work roughly halves the remaining gap, forecasting 4&times;&ndash;8&times; more compute within ~1%.</li>
-        <li><strong>Reach: when an agent stalls, diagnose the bottleneck instead of piling on compute.</strong> Every stall traces to one of three failure modes: the agent stops trying, cannot invent a new design, or cannot land the edit. Paired interventions pinpoint which fix relieves each bottleneck, giving a simple rule for any agent skill or harness: if a tweak does not relieve one of these three bottlenecks, it cannot move the frontier.</li>
-        <li><strong>Width: independent parallel agents hit a hard wall; small-team code relay breaks it.</strong> Launching <span class="math"><i>N</i></span> isolated agents buys lottery tickets, not insight: at a flat edge, 10&times; agents shrink the gap to ~1/10 and 100&times; to ~1/100, yet under a strict hard edge (zero single-run support beyond the boundary), isolated copies never cross it regardless of <span class="math"><i>N</i></span>. Relaying verified code inside small sharing teams (10&times;10) crosses that wall and leads 4/4 benchmarks among the four organizational baselines, while giant 100-agent forums collapse diversity and central managers lose 4/4 to running solo.</li>
+        <li><strong>Depth: return on compute is predictable in effective work.</strong> Measured in newly generated tokens instead of rounds or cached prompt reads, runs collapse onto one power law that forecasts 4&times;&ndash;8&times; more compute within ~1%.</li>
+        <li><strong>Reach: stalled runs hit one of three diagnosable bottlenecks.</strong> Progress stops when the agent stops trying, stops inventing new designs, or fails to execute edits; a harness tweak moves the frontier only when it relieves the active bottleneck.</li>
+        <li><strong>Width: independent parallel runs hit a hard wall; small sharing teams cross it.</strong> Best-of-<span class="math"><i>N</i></span> solo runs saturate short of missing breakthroughs, whereas small code-sharing teams (10&times;10) cross the wall and win 4/4 benchmarks over solo pools, giant forums, and central managers.</li>
       </ul>
     </div>
 
@@ -125,13 +122,10 @@
       <div class="col prose">
         <h2 id="h-frame">Research is optimization in program space</h2>
         <p>
-          Training optimizes model weights; autoresearch optimizes programs under an executable verifier (such as a GPU kernel, a compression codec, or a heuristic solver). The best code on disk is the current iterate, kept commits are steps, and the agent (model plus harness) is the proposal distribution (<span class="math">&pi;</span>).
+          Pretraining optimizes weights; autoresearch optimizes programs under an executable verifier. The best code on disk is the iterate, kept commits are steps, and the agent (model plus harness) is the proposal distribution (<span class="math">&pi;</span>).
         </p>
         <p>
-          Unlike SGD, that proposal distribution has chat memory. Inside one unbroken session, failed tries both wear the agent down (fewer tokens, fewer edits) and anchor it to the current design. A context refresh clears the chat and restarts from the best code while keeping all files and notes on disk.
-        </p>
-        <p>
-          Compute therefore does two distinct jobs: scaling <em>within</em> a fixed capability boundary versus <em>shifting</em> that boundary itself.
+          Unlike SGD, that proposal distribution carries chat memory: failed tries wear down an unbroken session and anchor it to the current layout. A context refresh clears the chat from the best code while keeping files and notes on disk. Compute therefore plays two roles: scaling <em>within</em> a fixed boundary, or <em>shifting</em> that boundary.
         </p>
       </div>
 
@@ -249,28 +243,28 @@
               <span class="frame-dot is-amber" aria-hidden="true"></span>
               <div>
                 <strong>Single session stops early (<span class="math"><i>L</i><sub>sess</sub></span>)</strong>
-                <span>Accumulated failed turns wear the agent down well short of what it can build.</span>
+                <span>Failed turns wear the agent down short of its capability.</span>
               </div>
             </button>
             <button type="button" class="frame-leg-btn" data-path="parallel" aria-pressed="false">
               <span class="frame-dot is-slate" aria-hidden="true"></span>
               <div>
                 <strong>Parallel runs sample width (<span class="math"><i>L</i><sub>edge</sub></span>)</strong>
-                <span>Independent copies push past <span class="math"><i>L</i><sub>sess</sub></span> across seeds, yet still halt at a hard parallel edge short of <span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>.</span>
+                <span>Independent copies push past <span class="math"><i>L</i><sub>sess</sub></span> yet stop at a hard edge short of <span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>.</span>
               </div>
             </button>
             <button type="button" class="frame-leg-btn" data-path="refresh" aria-pressed="false">
               <span class="frame-dot is-blue" aria-hidden="true"></span>
               <div>
                 <strong>Context refresh extends depth (<span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>)</strong>
-                <span>Clearing worn chat lets the same model keep descending to its agent floor.</span>
+                <span>Clearing worn chat lets the same model descend to its agent floor.</span>
               </div>
             </button>
             <button type="button" class="frame-leg-btn" data-path="reach" aria-pressed="false">
               <span class="frame-dot is-purple" aria-hidden="true"></span>
               <div>
                 <strong>Boundary shifts expand reach</strong>
-                <span>Outside review, live tools, or a stronger model move the agent floor itself.</span>
+                <span>Outside review, live tools, or a stronger model move the floor itself.</span>
               </div>
             </button>
             <div class="frame-reset-row" id="frameResetRow" hidden>
@@ -279,7 +273,7 @@
           </div>
         </div>
         <figcaption>
-          <strong>Figure 1. Where each kind of compute stops (<span class="math"><i>L</i><sub>sess</sub> &ge; <i>L</i><sub>edge</sub> &ge; <i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>).</strong> Click or hover any path to isolate how single sessions, independent parallel runs, context refreshes, and boundary shifts move across program space.
+          <strong>Figure 1. Where each kind of compute stops (<span class="math"><i>L</i><sub>sess</sub> &ge; <i>L</i><sub>edge</sub> &ge; <i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>).</strong> Single sessions stall at <span class="math"><i>L</i><sub>sess</sub></span>, parallel solo runs saturate at <span class="math"><i>L</i><sub>edge</sub></span>, refreshes reach <span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>, and boundary shifts enter deeper basins.
         </figcaption>
       </figure>
 
@@ -343,7 +337,7 @@
       <div class="col prose">
         <h2 id="h-depth">Depth: return on compute is predictable in effective work</h2>
         <p>
-          Autonomous research looks like rolling dice until you measure the right input. Counting hours or experiment rounds misleads because long sessions quietly burn out and stop thinking deeply; counting processed tokens misleads the opposite way because 91&ndash;99% of processed tokens are cached re-reads of old history, not new thought.
+          Hours and rounds mislead because aging sessions stop thinking deeply; total tokens mislead the opposite way because 91&ndash;99% of processed tokens are cached re-reads of old history.
         </p>
       </div>
 
@@ -439,7 +433,7 @@
 
       <div class="col prose">
         <p>
-          The true input is <strong>effective work (<span class="math"><i>W</i></span>)</strong>: the thinking and code tokens the agent actually generates. Per generated token, a worn session improves at nearly the same rate as a fresh one; it simply stops generating. Measure progress against <span class="math"><i>W</i></span>, and single sessions and refreshed runs collapse onto one smooth power law, turning compute allocation from guesswork into a forecastable budget. The practical rule follows immediately: keep verified code on disk, clear worn chat, and spend compute on fresh thinking rather than re-reading dead history.
+          The true compute axis is <strong>effective work (<span class="math"><i>W</i></span>)</strong>: newly generated thinking and code tokens. Per generated token, a worn session improves at nearly the same rate as a fresh one; it simply stops generating. Plotted against <span class="math"><i>W</i></span>, single sessions and refreshed runs collapse onto one power law.
         </p>
       </div>
 
@@ -449,7 +443,7 @@
           <i>L</i>(<i>W</i>) &thinsp;=&thinsp; <i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span> &thinsp;+&thinsp; <i>c</i><sub><i>W</i></sub>&thinsp;<i>W</i><sup>&minus;&alpha;<sub><i>W</i></sub></sup>
         </div>
         <p class="law-intuition">
-          In the large-<span class="math"><i>W</i></span> regime near <span class="math">&alpha;<sub><i>W</i></sub> &approx; 1</span>, doubling effective work <span class="math"><i>W</i></span> roughly halves the remaining gap above the agent floor <span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>.
+          Near <span class="math">&alpha;<sub><i>W</i></sub> &approx; 1</span>, doubling effective work <span class="math"><i>W</i></span> roughly halves the gap to the agent floor <span class="math"><i>L</i><span class="supsub"><sup>&#x2217;</sup><sub>&pi;</sub></span></span>.
         </p>
         <details class="law-derive">
           <summary>Derivation &amp; regimes</summary>
@@ -485,13 +479,13 @@
           <p class="mobile-scroll-hint" aria-hidden="true">Swipe chart horizontally to inspect &rarr;</p>
         </div>
         <figcaption>
-          <strong>Figure 2. Rounds versus effective work <span class="math"><i>W</i></span>.</strong> Counting newly generated tokens collapses stalled single sessions and stall-refreshed runs onto one power law whose early fit forecasts unseen refreshes 8&times; ahead within ~1%. Switch to <span class="math"><i>W</i></span>, toggle <code>Log-log</code>, and hover to inspect cycles and forecast error.
+          <strong>Figure 2. Rounds versus effective work <span class="math"><i>W</i></span>.</strong> In generated tokens, stalled single sessions and stall-refreshed runs fall on one curve whose early fit forecasts unseen refreshes 8&times; ahead within ~1%.
         </figcaption>
       </figure>
 
       <div class="col prose">
         <p>
-          The same recipe forecasts Sonnet 5.5 refreshes 5.5&times; ahead within ~1%, and on Telemetry, Haiku&rsquo;s fitted floor lands just 2% above the task&rsquo;s analytical coding reference.
+          The same fit forecasts Sonnet 5.5 refreshes 5.5&times; ahead within ~1%, and on Telemetry puts Haiku&rsquo;s floor 2% above the analytical coding reference.
         </p>
       </div>
     </section>
@@ -501,7 +495,7 @@
       <div class="col prose">
         <h2 id="h-reach">Reach: why runs stall, and which harness tricks actually work</h2>
         <p>
-          When an agent stops improving, throwing more compute at it fails unless you fix the active bottleneck. Every breakthrough has to pass three gates in sequence: the agent must still <em>try</em>, it must <em>invent</em> a better design, and it must <em>execute</em> that edit cleanly. If any gate closes, progress halts until the matched lever opens it: a clean refresh restarts worn sessions, an outside review breaks design tunnel vision, and better tools or a stronger model clear execution limits.
+          When progress stalls, extra compute fails until the active bottleneck opens. Each breakthrough requires three gates in sequence: the agent must keep <em>trying</em>, <em>propose</em> a better design, and <em>execute</em> the edit cleanly.
         </p>
       </div>
 
@@ -511,7 +505,7 @@
           <span class="eq-term">P(breakthrough)&thinsp;=</span> <span class="eq-term">P(attempt)&thinsp;&middot;</span> <span class="eq-term">P(propose&thinsp;|&thinsp;attempt)&thinsp;&middot;</span> <span class="eq-term">P(execute&thinsp;|&thinsp;propose)</span>
         </div>
         <p class="law-intuition">
-          The product is an identity; paired interventions at identical stalls identify which causal lever restores progress at each tested regime.
+          The product is an identity; paired interventions from identical stalled commits isolate which lever restores progress when one factor vanishes.
         </p>
         <details class="law-derive">
           <summary>How we test it &middot; 3&times;3 floor &times; lever matrix</summary>
@@ -559,19 +553,19 @@
       <div class="floor-blocks">
         <div class="floor-block is-session">
           <p>
-            <strong>Session floor (the agent stops trying).</strong> Long losing streaks burn an unbroken chat out until it stops attempting real edits, even when the context window is mostly empty. Clearing the worn chat while keeping saved code and notes revives progress every time, whereas carrying a summary of the worn history forward, as <code>/compact</code> does, cuts that recovery roughly in half.
+            <strong>Session floor (stops trying).</strong> Losing streaks burn out an unbroken chat even when the context window is mostly empty. Starting fresh from saved code and notes revives 16/16 stalls, while carrying a <code>/compact</code> summary forward cuts recovery roughly in half.
           </p>
         </div>
 
         <div class="floor-block is-idea">
           <p>
-            <strong>Idea floor (the agent cannot invent the right redesign).</strong> Stuck inside an edit-test loop, a model keeps tweaking its current approach and never steps back to question the core design. One standalone whole-program review outside the loop breaks that tunnel vision and triggers a fresh redesign, even using the exact same model.
+            <strong>Idea floor (cannot invent a redesign).</strong> Inside an edit-test loop, the agent keeps patching the current layout. One standalone whole-program review outside the loop breaks local anchoring, even with the same model.
           </p>
         </div>
 
         <div class="floor-block is-exec">
           <p>
-            <strong>Execution floor (the agent knows the idea, cannot land it).</strong> Sometimes the model already names the right strategy in its notes, yet coupled multi-part edits keep breaking when it cannot test interactively. Refreshes, hints, and reviews all stall here; only a live shell or a stronger model lets it execute the change cleanly.
+            <strong>Execution floor (cannot land the edit).</strong> The agent names the right strategy in its notes yet breaks coupled multi-part refactors. Refreshes, hints, and reviews stay flat; only a live shell or a stronger model moves the score.
           </p>
         </div>
       </div>
@@ -592,7 +586,7 @@
           <div class="reach-body" id="reachBody"></div>
         </div>
         <figcaption>
-          <strong>Figure 3a. Paired causal controls across all three floors.</strong> Each tested stall responds to its matched lever (teal); partial degradation is amber and null arms are grey. Switch tabs and hover any row to inspect exact effect sizes and paired trajectories.
+          <strong>Figure 3a. Paired causal controls across all three floors.</strong> Each tested stall responds to its matched lever (teal); partial degradation is amber and null arms are grey.
         </figcaption>
       </figure>
 
@@ -625,14 +619,14 @@
           </div>
         </div>
         <figcaption>
-          <strong>Figure 3b. Basin jumps across Telemetry program space.</strong> Standalone review moves 6/8 Haiku and 7/8 Opus starts out of <em>Row-by-row</em> into <em>Device-free</em> (replacing per-record device IDs with a per-device queue), whereas Placebo stays trapped (0/8). Scrub rounds, switch arms, or open the live Python diff.
+          <strong>Figure 3b. Basin jumps in Telemetry program space.</strong> One standalone review moves most starts out of <em>Row-by-row</em> into <em>Device-free</em> (replacing per-record device IDs with a per-device queue), while Placebo stays trapped.
         </figcaption>
       </figure>
 
       <div class="null-callout" role="note" aria-label="Why most harness tricks do nothing">
         <div class="null-callout-head">Why most harness tricks do nothing</div>
         <p>
-          <strong>A harness tweak only helps if it relieves one of the three bottlenecks: keeping the agent trying, surfacing a new design, or helping it execute edits cleanly.</strong> Across seven common engineering ideas we tested (asking the agent to self-audit inside the same chat, keeping fuller notes, adding score-calibration instructions, auto-merging branches, splitting files across agents, changing sync timing, and adding a central coordinator), none improved over paired baselines once run-to-run variance was controlled.
+          Seven popular engineering tweaks failed to beat paired baselines once run-to-run variance was controlled: in-chat self-audits, fuller notes, score-calibration prompts, auto-merging branches, splitting files across agents, changing sync timing, and adding a central coordinator. None relieved an active bottleneck.
         </p>
       </div>
     </section>
@@ -642,10 +636,10 @@
       <div class="col prose">
         <h2 id="h-width">Width: why parallel solo hits a wall, and how topology decides who wins</h2>
         <p>
-          Scientific discovery keeps only the single best verified program, not an average answer (an <strong>extreme-value Best-of-<span class="math"><i>N</i></span> problem</strong>). Running <span class="math"><i>N</i></span> independent agents is therefore like buying more lottery tickets from the same pool: under a strict hard edge where single runs have zero probability beyond <span class="math"><i>L</i><sub>edge</sub></span>, the gap keeps shrinking yet no number of isolated copies crosses it, and finite-budget LLM pools likewise flatten whenever a missing breakthrough stays out of reach. More tickets raise the odds of getting lucky without widening what a single agent can see.
+          Autoresearch keeps only the best verified program, making parallel runs an extreme-value Best-of-<span class="math"><i>N</i></span> problem. Independent copies buy more draws from the same distribution: under a strict hard edge <span class="math"><i>L</i><sub>edge</sub></span>, adding isolated agents shrinks the remaining gap yet stops short of the missing breakthrough.
         </p>
         <p>
-          What breaks the wall is <strong>small-team code relay</strong>: letting peers inspect and build on each other&rsquo;s verified breakthroughs while keeping separate teams diverse. On VLIW, independent Haiku runs stall short of one register-caching optimization (keeping the top four tree levels in registers); clean refreshes cross that wall in 5/8 starts (versus 1/8 for in-session hints), and small sharing teams beat isolated pairs 6/6.
+          <strong>Small-team code relay</strong> crosses that wall by letting peers build on verified breakthroughs while separate teams keep diversity. On VLIW, independent Haiku runs stall short of caching top tree levels in registers; clean refreshes cross that wall in 5/8 starts (versus 1/8 for in-session hints), and small sharing teams beat isolated pairs 6/6.
         </p>
       </div>
 
@@ -655,7 +649,7 @@
           E[best of <i>N</i>] &thinsp;&approx;&thinsp; <i>L</i><sub>edge</sub> &thinsp;+&thinsp; <i>c</i><sub><i>N</i></sub>&thinsp;<i>N</i><sup>&minus;&alpha;<sub><i>N</i></sub></sup>
         </div>
         <p class="law-intuition">
-          Doubling independent agents <span class="math"><i>N</i></span> multiplies the remaining gap to <span class="math"><i>L</i><sub>edge</sub></span> by <span class="math">2<sup>&minus;&alpha;<sub><i>N</i></sub></sup></span> (roughly halving it at a flat edge), without crossing the wall; sharing verified code carries runs past it.
+          Doubling independent agents <span class="math"><i>N</i></span> shrinks the gap to <span class="math"><i>L</i><sub>edge</sub></span> by <span class="math">2<sup>&minus;&alpha;<sub><i>N</i></sub></sup></span> while stopping at the edge; peer code sharing carries runs past it.
         </p>
         <details class="law-derive">
           <summary>Derivation &amp; extreme-value regimes</summary>
@@ -670,7 +664,7 @@
 
       <div class="col prose">
         <p>
-          The same wall appears on <code>kda</code>, an H100 attention kernel from the public multi-agent benchmark of <a href="https://arxiv.org/abs/2611.09798" target="_blank" rel="noopener noreferrer">Wang et al. (2026)</a>. None of Qwen3.8&rsquo;s best solo runs found one key optimization, a <em>segmented scan</em>, so 100 solo agents piled up at the wall; regrouped into <strong>ten code-sharing teams of ten</strong>, the same 100 agents found it and jumped 40% past solo. DeepSeek-V4.1 finds the trick on its own and shows no wall through <span class="math"><i>N</i> = 96</span>. Every edge we inspected in code came down to one missing breakthrough.
+          The same wall appears on <code>kda</code>, an H100 attention kernel from <a href="https://arxiv.org/abs/2611.09798" target="_blank" rel="noopener noreferrer">Wang et al. (2026)</a>. Solo Qwen3.8 runs miss a <em>segmented scan</em> and pile up at the edge; regrouped into <strong>ten sharing teams of ten</strong>, the same 100 agents find it and jump 40% past best solo. DeepSeek-V4.1 finds the optimization solo and keeps climbing through <span class="math"><i>N</i> = 96</span>.
         </p>
       </div>
 
@@ -697,13 +691,13 @@
           </div>
         </div>
         <figcaption>
-          <strong>Figure 4. Hard edge versus unsaturated climb under parallel width.</strong> On Qwen3.8 <code>kda</code>, solo runs stall near 11.83 ops/ms while a Gaussian baseline overshoots observed best solo by +31% and 10&times;10 peer sharing teams jump +40% past best solo. Switch to DeepSeek-V4.1 (no saturation observed through <span class="math"><i>N</i> = 96</span>; teams still add +34%) and drag <span class="math"><i>N</i></span> to inspect.
+          <strong>Figure 4. Hard edge versus unsaturated climb under parallel width.</strong> Solo Qwen3.8 runs stall near 11.83 ops/ms where a Gaussian fit overshoots by +31%, while 10&times;10 sharing teams break past the wall. DeepSeek-V4.1 shows no saturation through <span class="math"><i>N</i> = 96</span>, and teams still add +34%.
         </figcaption>
       </figure>
 
       <div class="col prose">
         <p>
-          <strong>Why topology decides who wins:</strong> scaling parallel agents trades off exploration diversity against verified code relay.
+          <strong>Topology trades exploration diversity against verified code relay:</strong>
         </p>
       </div>
 
@@ -733,7 +727,7 @@
                 <div class="topo-verdict">Wins 4/4 (+40% on Qwen <code>kda</code>)</div>
               </div>
             </div>
-            <p>Agents explore independently, then relay verified code breakthroughs as the team&rsquo;s new starting point while separate teams keep diversity. <a class="reach-link" href="trajectories/index.html?run=vliw-team-sharing&amp;peer=pq-a1&amp;round=28">Inspect 4-agent code relay &rarr;</a></p>
+            <p>Peers relay verified breakthroughs inside small groups while separate teams preserve diversity. <a class="reach-link" href="trajectories/index.html?run=vliw-team-sharing&amp;peer=pq-a1&amp;round=28">Inspect 4-agent code relay &rarr;</a></p>
           </div>
 
           <div class="topo-cell is-slate">
@@ -748,7 +742,7 @@
                 <div class="topo-verdict">Hits hard edge (<span class="math"><i>L</i><sub>edge</sub></span>)</div>
               </div>
             </div>
-            <p>Buys speed toward a single-run boundary, yet isolated copies cannot build on each other to invent a missing breakthrough.</p>
+            <p>Buys speed toward a single-run edge, yet isolated runs cannot chain breakthroughs.</p>
           </div>
         </div>
 
@@ -775,7 +769,7 @@
                 <div class="topo-verdict">Loses 4/4 to small teams</div>
               </div>
             </div>
-            <p>Broadcasting every commit to all 100 agents relays fast, but on multi-basin tasks it herds the whole pool into one shallow basin.</p>
+            <p>Relays fast, yet broadcasts pull all 100 agents into one shallow basin on multi-basin tasks.</p>
           </div>
 
           <div class="topo-cell is-lose">
@@ -794,14 +788,14 @@
                 <div class="topo-verdict">Loses 4/4 to running solo</div>
               </div>
             </div>
-            <p>Routing work through one planner locks the entire team into a single aging session and its idea basin.</p>
+            <p>Funneling work through one planner traps the whole team inside one aging session.</p>
           </div>
         </div>
       </div>
 
       <div class="col prose">
         <p>
-          On dollar efficiency, raw parallel width also loses quickly to upgrading depth or reach: one Sonnet run beat best-of-16 Haiku at 9&times; lower cost, while context refreshes or standalone reviews crossed hard edges directly.
+          Raw width also loses on dollar efficiency: one Sonnet run beat best-of-16 Haiku at 9&times; lower cost, while refreshes and reviews crossed hard edges directly.
         </p>
       </div>
     </section>
@@ -811,13 +805,13 @@
       <div class="col prose">
         <h2 id="h-external">What holds outside our harness</h2>
         <p>
-          In <strong><a href="https://arxiv.org/abs/2611.09798" target="_blank" rel="noopener noreferrer">Wang et al. (2026)</a></strong>, twelve full-shell benchmarks across four unseen models reproduce both turn-by-turn output collapse and hard parallel edges; our bounded edge curve reduces median forecast error by 43&ndash;49% relative to Gaussian and log-linear baselines (raw pilot-maximum carry-forward is comparable on raw levels due to cross-batch drift; once batch drift is removed, fixed <span class="math">1/<i>N</i></span> cuts within-batch parallel-gain error nearly in half and wins 17/18 cells).<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn2" data-sn="sn2" title="Toggle margin note 2">2</button><span class="sidenote" id="sn2" role="note"><span class="sn-num">2</span> <a href="https://huggingface.co/datasets/junlinw/autoresearch-solo-vs-forum" target="_blank" rel="noopener noreferrer"><code>junlinw/autoresearch-solo-vs-forum</code></a>: 14,325 graded agent trajectories across 1,521 source runs on Qwen3.8, DeepSeek-V4.1, GLM-5.2, and GPT-5.6-sol. Output collapsed 21&times;&ndash;79&times; by turn 8 across 2,167 CLI trials. Across 18 disjoint continuous model&ndash;task cells (1,803 graded solo agents), 16-pilot bounded median error on 80&ndash;90 unseen agents is 19.0% vs. 33.2% Gaussian (43% lower), 37.4% log-linear (49% lower), and 17.6% raw pilot-max carry-forward; once batch drift is removed, fixed 1/<i>N</i> cuts within-batch parallel-gain error from 12.25% (carry-forward) to 6.32% and wins 17/18 cells.</span>
+          In <strong><a href="https://arxiv.org/abs/2611.09798" target="_blank" rel="noopener noreferrer">Wang et al. (2026)</a></strong>, twelve full-shell benchmarks across four unseen models reproduce both output collapse and hard parallel edges. Our bounded edge curve cuts median forecast error by 43&ndash;49% over Gaussian and log-linear baselines, and fixed <span class="math">1/<i>N</i></span> cuts within-batch parallel-gain error nearly in half once batch drift is removed.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn2" data-sn="sn2" title="Toggle margin note 2">2</button><span class="sidenote" id="sn2" role="note"><span class="sn-num">2</span> <a href="https://huggingface.co/datasets/junlinw/autoresearch-solo-vs-forum" target="_blank" rel="noopener noreferrer"><code>junlinw/autoresearch-solo-vs-forum</code></a>: 14,325 graded agent trajectories across 1,521 source runs on Qwen3.8, DeepSeek-V4.1, GLM-5.2, and GPT-5.6-sol. Output collapsed 21&times;&ndash;79&times; by turn 8 across 2,167 CLI trials. Across 18 disjoint continuous model&ndash;task cells (1,803 graded solo agents), 16-pilot bounded median error on 80&ndash;90 unseen agents is 19.0% vs. 33.2% Gaussian (43% lower), 37.4% log-linear (49% lower), and 17.6% raw pilot-max carry-forward; once batch drift is removed, fixed 1/<i>N</i> cuts within-batch parallel-gain error from 12.25% (carry-forward) to 6.32% and wins 17/18 cells.</span>
         </p>
         <p>
-          On <strong><a href="https://openssi.dev/frontier-ai4s/" target="_blank" rel="noopener noreferrer">OpenSSI FrontierAI4S v0.1</a></strong>, twenty 48-hour H100 AI-for-Science tasks confirm our diminishing-return and discrete-leap dynamics in wall-clock hours (public logs omit generated tokens). Twelve-hour power-law extrapolations cut forecast RMSE over hours 13&ndash;48 by 4&times; over log-linear on Claude Fable 5.2, while GPT-6 Astra&rsquo;s slower aggregate climb stays closer to log-linear; across both models, gain per dollar drops 20&times; from first to last quarter and one or two leaps drive most progress.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn3" data-sn="sn3" title="Toggle margin note 3">3</button><span class="sidenote" id="sn3" role="note"><span class="sn-num">3</span> 40 full 48-hour H100 runs (20 Claude Fable 5.2, 20 GPT-6 Astra) under flat spend. On Astra&rsquo;s 20-task mean, shallow log-linear beats free power-law 3.8&times;; top 1&ndash;2 leaps supply 56&ndash;77% of positive jump gains (the sum of discrete score jumps).</span>
+          On <strong><a href="https://openssi.dev/frontier-ai4s/" target="_blank" rel="noopener noreferrer">OpenSSI FrontierAI4S v0.1</a></strong>, twenty 48-hour H100 science tasks confirm diminishing returns and discrete leaps in wall-clock hours. Twelve-hour power-law fits cut hours 13&ndash;48 RMSE by 4&times; over log-linear on Claude Fable 5.2 (while GPT-6 Astra&rsquo;s slower climb stays near log-linear), and gain per dollar drops 20&times; from first to last quarter.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn3" data-sn="sn3" title="Toggle margin note 3">3</button><span class="sidenote" id="sn3" role="note"><span class="sn-num">3</span> 40 full 48-hour H100 runs (20 Claude Fable 5.2, 20 GPT-6 Astra) under flat spend. On Astra&rsquo;s 20-task mean, shallow log-linear beats free power-law 3.8&times;; top 1&ndash;2 leaps supply 56&ndash;77% of positive jump gains (the sum of discrete score jumps).</span>
         </p>
         <p>
-          <a href="https://www.anthropic.com/institute/scaling-agents" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s December 2026 production agent-teams report</a> shows the same qualitative pattern at industrial scale. Moving from 10 to 100 Claude Fable 5.2 agents reaches 95% of the final score roughly 10&times; faster using 1.14&times; the output tokens, yet upgrading the base model still beats scaling team size: wider teams buy speed within a model&rsquo;s capability boundary, whereas moving that boundary takes reach levers or a stronger model.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn4" data-sn="sn4" title="Toggle margin note 4">4</button><span class="sidenote" id="sn4" role="note"><span class="sn-num">4</span> Anthropic reports 1&times; Opus 5.5 reaching 1.9&times; training-step speedup vs. 1.4&times; for 4&times; Opus 5, and ad hoc teams spending about a third of output tokens checking peers&rsquo; work. Separately, our small sharing teams cross single-run edges (<i>L</i><sub>edge</sub>) within a base model rather than lowering its agent floor (<i>L</i><sup>&#x2217;</sup><sub>&pi;</sub>).</span>
+          <a href="https://www.anthropic.com/institute/scaling-agents" target="_blank" rel="noopener noreferrer">Anthropic&rsquo;s December 2026 agent-teams report</a> finds the same split at production scale: 100 Claude Fable 5.2 agents reach 95% of final score ~10&times; faster than 10 agents for 1.14&times; the output tokens, while a stronger base model still beats wider teams. Width buys speed inside a boundary; reach levers and stronger models shift it.<button type="button" class="sn-ref" aria-expanded="false" aria-controls="sn4" data-sn="sn4" title="Toggle margin note 4">4</button><span class="sidenote" id="sn4" role="note"><span class="sn-num">4</span> Anthropic reports 1&times; Opus 5.5 reaching 1.9&times; training-step speedup vs. 1.4&times; for 4&times; Opus 5, and ad hoc teams spending about a third of output tokens checking peers&rsquo; work. Separately, our small sharing teams cross single-run edges (<i>L</i><sub>edge</sub>) within a base model rather than lowering its agent floor (<i>L</i><sup>&#x2217;</sup><sub>&pi;</sub>).</span>
         </p>
       </div>
     </section>
@@ -827,7 +821,7 @@
       <div class="col prose">
         <h2 id="h-terrain">Three terrains and a five-rule playbook</h2>
         <p>
-          Together, depth, reach, and width sort most research problems into three terrains, and each terrain calls for a different first move.
+          Depth, reach, and width sort research tasks into three terrains, each calling for a different first move.
         </p>
       </div>
 
@@ -863,27 +857,24 @@
           </div>
         </div>
         <figcaption>
-          <strong>Figure 5. Three optimization terrains.</strong> Serial depth compounds on smooth valleys (a), local edits bounce at <span class="math"><i>L</i><sub>edge</sub></span> until a reach lever leaps the ridge (b), and small sharing teams span rugged basins while giant forums collapse into one (c). Click any panel for its diagnostic anchor, or pause the motion.
+          <strong>Figure 5. Three optimization terrains.</strong> Depth compounds on smooth valleys (a), local edits stall at <span class="math"><i>L</i><sub>edge</sub></span> until a reach lever jumps the ridge (b), and small sharing teams span rugged basins where giant forums collapse into one (c).
         </figcaption>
       </figure>
 
       <aside class="playbook-card col" aria-label="Practical playbook">
         <div class="playbook-head">Practical Playbook &middot; Five Rules by Dollars, Wall-Clock, and Noise</div>
         <ol class="playbook-list">
-          <li><strong>Meter effective work (<span class="math"><i>W</i></span>) <span class="nowrap">&middot; Dollars.</span></strong> Track cumulative newly generated thinking and code tokens rather than rounds or cached prompt reads.</li>
-          <li><strong>Refresh only on stalls <span class="nowrap">&middot; Dollars.</span></strong> Clear worn chat while keeping saved code and notes on disk (up to 2&times; fewer generated tokens than every-round resets; avoid <code>/compact</code>).</li>
-          <li><strong>Review from outside when refreshes flatten <span class="nowrap">&middot; Dollars &amp; reach.</span></strong> Run one standalone whole-program review outside the edit loop to break design anchoring before spending on wider parallelism.</li>
-          <li><strong>Upgrade tools or model when execution blocks <span class="nowrap">&middot; Dollars &amp; reach.</span></strong> Restore a live shell or step up in model tier once the agent knows the idea but multi-part refactors fail to land.</li>
-          <li><strong>Use small sharing teams for speed, and guard against noisy verifiers <span class="nowrap">&middot; Wall-clock &amp; noise.</span></strong> On rugged multi-basin problems, favor small sharing teams (~8&ndash;10 agents on long runs, smaller on short loops) over central managers or giant forums. Under noisy verifiers, average across seeds or re-evaluate the incumbent alongside each candidate before accepting a new best (our ratchet prediction; not yet experimentally tested).</li>
+          <li><strong>Meter effective work (<span class="math"><i>W</i></span>) <span class="nowrap">&middot; Dollars.</span></strong> Track newly generated thinking and code tokens instead of rounds or cached prompt reads.</li>
+          <li><strong>Refresh on stalls <span class="nowrap">&middot; Dollars.</span></strong> Clear worn chat while keeping code and notes on disk; skip <code>/compact</code> and avoid every-round resets.</li>
+          <li><strong>Review from outside when refreshes flatten <span class="nowrap">&middot; Dollars &amp; reach.</span></strong> Run one standalone whole-program review outside the edit loop before adding parallel width.</li>
+          <li><strong>Upgrade tools or model at execution walls <span class="nowrap">&middot; Dollars &amp; reach.</span></strong> Restore a live shell or step up a model tier when the agent names the idea yet breaks coupled refactors.</li>
+          <li><strong>Use small sharing teams for speed, and verify under noise <span class="nowrap">&middot; Wall-clock &amp; noise.</span></strong> Prefer ~8&ndash;10 peer sharing teams over central managers or giant forums on multi-basin tasks. Under noisy verifiers, average across seeds or re-evaluate the incumbent alongside each candidate before updating the best (predicted; untested).</li>
         </ol>
       </aside>
 
       <div class="col prose">
         <p>
-          If pretraining scaling laws showed how to spend compute to train stronger models, these laws show how to spend compute, design harnesses, and organize teams once models can already do research. Session wear and execution limits should recede as models and tools improve, but local idea anchoring, hard edges, and the variance duality of keep-best selection belong to open-ended search itself, which means post-training should optimize proposal diversity and tails, not just safer average edits.
-        </p>
-        <p>
-          As hundreds or thousands of agents are deployed across algorithm design, drug discovery, and materials science, measuring depth, reach, and width turns autonomous research from trial-and-error engineering into a quantitative, forecastable science.
+          Pretraining scaling laws guided how to spend compute to train stronger models; these laws guide how to spend compute, design harnesses, and organize teams once models can already do research. Session wear and execution limits should ease as models and tools improve, while idea anchoring, hard edges, and keep-best variance belong to open-ended search itself, pointing post-training toward proposal diversity and tails instead of safer average edits.
         </p>
       </div>
     </section>
@@ -895,14 +886,14 @@
           <span class="label">Interactive Explorer</span>
           <h3>Step through 12 curated runs &amp; Python diffs</h3>
           <p>
-            Twelve runs mapped to all three scaling laws: four VLIW session and refresh runs for effective work, five Telemetry runs with full Python diffs for idea anchoring, and three execution and width cases including a 4-agent peer sharing team.
+            Four VLIW runs for effective work, five Telemetry runs with full Python diffs for idea anchoring, and three execution and 4-agent team-sharing cases.
           </p>
         </div>
         <a class="pill-btn is-primary" href="trajectories/index.html">Open Trajectory Viewer &rarr;</a>
       </div>
 
       <p class="artifact-strip">
-        Read the full <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Technical Report (PDF)</a> for every control and statistical test. The harness, Telemetry generator, prompts, and figure scripts are on <a href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">GitHub</a> (permanent archive <a href="https://doi.org/10.5281/zenodo.25282241" target="_blank" rel="noopener noreferrer">Zenodo DOI</a>), and full scrubbed run transcripts, best code, and sealed test suites are archived on <a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">Hugging Face</a>.
+        Full controls and tests appear in the <a href="paper.pdf" target="_blank" rel="noopener noreferrer">Technical Report (PDF)</a>; code and scripts live on <a href="https://github.com/MasterZhou1/autoresearch-scaling" target="_blank" rel="noopener noreferrer">GitHub</a> (<a href="https://doi.org/10.5281/zenodo.25282241" target="_blank" rel="noopener noreferrer">Zenodo DOI</a>), and all 1,473 scrubbed transcripts are archived on <a href="https://huggingface.co/datasets/MasterZhou/autoresearch-scaling" target="_blank" rel="noopener noreferrer">Hugging Face</a>.
       </p>
 
       <div class="bib-card" id="cite">
